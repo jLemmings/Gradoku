@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/jLemmings/Gradoku/compare/v0.1.0...v0.2.0) (2026-12-22)
+
+
+### Features
+
+* add a start screen and 1000 levels ([191a058](https://github.com/jLemmings/Gradoku/commit/191a058a973f14600aab107618ab8d977a3f0965))
+
 ## 0.1.0 (2026-12-22)
 
 
