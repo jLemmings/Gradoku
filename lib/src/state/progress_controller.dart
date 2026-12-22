@@ -1,0 +1,74 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:gradoku/src/data/progress.dart';
+import 'package:gradoku/src/data/progress_repository.dart';
+import 'package:gradoku/src/domain/level_catalog.dart';
+import 'package:gradoku/src/domain/scoring.dart';
+
+/// Which levels are solved and unlocked, and how well.
+class ProgressController extends ChangeNotifier {
+  new(this._repository, [this._progress = const Progress()]);
+
+  static Future<ProgressController> load(ProgressRepository repository) async =>
+      ProgressController(repository, await repository.load());
+
+  final ProgressRepository _repository;
+  Progress _progress;
+
+  /// The level to open the app on.
+  int get currentLevel {
+    final saved = _progress.currentLevel.clamp(0, levelCount - 1);
+    return isUnlocked(saved) ? saved : 0;
+  }
+
+  int get totalStars =>
+      _progress.results.values.fold(0, (sum, result) => sum + result.stars);
+
+  int get availableStars => levelCount * maxStars;
+
+  LevelResult? resultOf(int index) => _progress.results[index];
+
+  bool isSolved(int index) => _progress.results.containsKey(index);
+
+  /// A level opens once the one before it is solved.
+  bool isUnlocked(int index) =>
+      index == 0 || isSolved(index) || isSolved(index - 1);
+
+  int solvedInPack(LevelPack pack) =>
+      _levelsOf(pack).where(_progress.results.containsKey).length;
+
+  void setCurrentLevel(int index) {
+    if (index == _progress.currentLevel) return;
+    _update(Progress(currentLevel: index, results: _progress.results));
+  }
+
+  /// Saves a solved level, keeping the best result, and moves on to the next.
+  void recordSolved(int index, {required int moves, required int stars}) {
+    final previous = resultOf(index);
+    final best = previous == null
+        ? LevelResult(stars: stars, moves: moves)
+        : LevelResult(
+            stars: math.max(stars, previous.stars),
+            moves: math.min(moves, previous.moves),
+          );
+    _update(
+      Progress(
+        currentLevel: math.min(index + 1, levelCount - 1),
+        results: {..._progress.results, index: best},
+      ),
+    );
+  }
+
+  void reset() => _update(const Progress());
+
+  void _update(Progress progress) {
+    _progress = progress;
+    notifyListeners();
+    unawaited(_repository.save(progress));
+  }
+
+  Iterable<int> _levelsOf(LevelPack pack) =>
+      Iterable.generate(levelsPerPack, (i) => pack.firstLevel + i);
+}

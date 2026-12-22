@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gradoku mockups</title>
+<!--
+  Gradoku layout mockups. Rendered to PNG by render.ps1 (headless Edge).
+  Query params:  ?screen=A1|A3|A4|B1|B2|C1|C2|C3  (bare 390x844 phone screen)
+                 ?screen=A5                        (1440x900 desktop)
+                 ?sheet=A|B|C|compare             (presentation sheet with phone frames)
+  Tile colours are real OKLab bilinear gradients, same math the app will use.
+-->
+<style>
+  :root {
+    --bg: #0f0f12;
+    --surface: #18181d;
+    --surface-2: #222228;
+    --hair: rgba(255,255,255,.07);
+    --text: #f3f1ec;
+    --muted: #8e8b95;
+    --faint: #5b5962;
+    --star: #f5c451;
+    --font: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #e9e7e2; font-family: var(--font); -webkit-font-smoothing: antialiased; }
+  body.bare { background: var(--bg); }
+  .num { font-variant-numeric: tabular-nums; }
+  svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
+
+  /* ---------- phone screen ---------- */
+  .screen { width: 390px; height: 844px; position: relative; overflow: hidden; background: var(--bg); color: var(--text); display: flex; flex-direction: column; }
+  .status { height: 54px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 34px; font-size: 16px; font-weight: 600; letter-spacing: .01em; }
+  .status .sys { display: flex; gap: 6px; align-items: center; }
+  .island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 122px; height: 35px; border-radius: 20px; background: #000; z-index: 50; }
+  .homebar { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 136px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.55); z-index: 60; }
+
+  /* ---------- board ---------- */
+  .board { display: grid; position: relative; }
+  .tile { position: relative; }
+  .tile .anchor { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; }
+  .tile.sel { transform: scale(1.1); z-index: 5; box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px #fff, 0 14px 30px rgba(0,0,0,.55); }
+  .tile.hint { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px rgba(255,255,255,.9); }
+  .tile.hint::after { content: ""; position: absolute; inset: -9px; border-radius: inherit; border: 1.5px dashed rgba(255,255,255,.45); }
+  .tile .ok { position: absolute; right: 5px; bottom: 5px; width: 6px; height: 6px; border-radius: 50%; }
+  .sheen { position: absolute; inset: -2px; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.0) 38%, rgba(255,255,255,.42) 50%, rgba(255,255,255,0) 62%, transparent 70%); mix-blend-mode: soft-light; pointer-events: none; }
+  .sheen2 { position: absolute; inset: -2px; background: linear-gradient(115deg, transparent 42%, rgba(255,255,255,.22) 50%, transparent 58%); pointer-events: none; }
+
+  .mini { display: grid; overflow: hidden; position: relative; }
+  .mini.locked > .cell { filter: grayscale(1) brightness(.32); }
+  .mini .lockicon { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255,255,255,.55); }
+  .mini .lockicon svg { width: 18px; height: 18px; }
+  .stars { display: inline-flex; gap: 2px; }
+  .stars svg { display: block; }
+
+  .iconbtn { width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; color: var(--text); }
+  .iconbtn.filled { background: var(--surface-2); }
+
+  /* ---------- A · Zen Canvas ---------- */
+  .a-top { height: 56px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 22px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 650; letter-spacing: -.01em; }
+  .brand .mark { width: 20px; height: 20px; border-radius: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; overflow: hidden; }
+  .brand .mark i { display: block; border-radius: 2px; }
+  .a-top .right { display: flex; align-items: center; gap: 2px; }
+  .lvlchip { font-size: 14px; color: var(--muted); font-weight: 500; padding: 0 6px; }
+  .lvlchip b { color: var(--text); font-weight: 600; }
+  .a-stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 0 16px; }
+  .a-pack { font-size: 13px; color: var(--muted); letter-spacing: .02em; margin-bottom: -8px; }
+  .a-hud { width: 358px; display: flex; align-items: center; justify-content: space-between; }
+  .a-hud .stats { display: flex; gap: 22px; align-items: baseline; }
+  .a-hud .stat { font-size: 13px; color: var(--muted); }
+  .a-hud .stat b { font-size: 22px; color: var(--text); font-weight: 600; margin-right: 6px; }
+  .a-pull { height: 86px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 12px; color: var(--muted); font-size: 13px; }
+  .a-pull .handle { width: 36px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.22); }
+  .a-pull svg { width: 16px; height: 16px; }
+
+  .scrim { position: absolute; inset: 0; background: rgba(6,6,8,.62); z-index: 20; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; height: 650px; background: var(--surface); border-radius: 30px 30px 0 0; z-index: 30; padding: 10px 20px 0; box-shadow: 0 -20px 60px rgba(0,0,0,.5); }
+  .sheet .handle { width: 36px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.2); margin: 0 auto 18px; }
+  .sheet-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 20px; }
+  .sheet-head h2 { font-size: 24px; font-weight: 650; letter-spacing: -.015em; }
+  .sheet-head .total { font-size: 14px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .pack { margin-bottom: 24px; }
+  .pack-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; margin-bottom: 12px; }
+  .pack-head b { font-weight: 600; }
+  .pack-head span { color: var(--muted); font-size: 13px; }
+  .thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px 12px; }
+  .thumb { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .thumb .mini { border-radius: 12px; }
+  .thumb.current .mini { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px #fff; }
+  .thumb .lbl { font-size: 11px; color: var(--faint); height: 10px; display: flex; align-items: center; }
+  .pack.locked .pack-head { color: var(--faint); }
+
+  .win { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .win h1 { font-size: 30px; font-weight: 650; letter-spacing: -.02em; }
+  .win .sub { font-size: 14px; color: var(--muted); }
+  .win .next { margin-top: 10px; width: 220px; display: flex; flex-direction: column; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+  .bar { height: 3px; width: 100%; background: rgba(255,255,255,.1); border-radius: 2px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--text); border-radius: 2px; }
+  .textbtns { display: flex; gap: 28px; margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--text); }
+  .textbtns span { display: flex; gap: 6px; align-items: center; }
+  .textbtns svg { width: 16px; height: 16px; }
+
+  /* desktop */
+  .desk { width: 1440px; height: 900px; background: var(--bg); color: var(--text); display: flex; flex-direction: column; overflow: hidden; }
+  .desk .a-top { height: 64px; padding: 0 20px 0 28px; border-bottom: 1px solid var(--hair); }
+  .desk-body { flex: 1; display: flex; min-height: 0; }
+  .desk-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; }
+  .desk-side { width: 420px; background: var(--surface); border-left: 1px solid var(--hair); padding: 26px 28px; overflow: hidden; }
+  .desk-side .thumbs { grid-template-columns: repeat(6, 1fr); gap: 14px 10px; }
+  .kbd { font-size: 12px; color: var(--faint); display: flex; gap: 18px; }
+  .kbd kbd { font-family: inherit; font-size: 11px; border: 1px solid rgba(255,255,255,.14); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; color: var(--muted); margin-right: 6px; }
+
+  /* ---------- B · Level Map ---------- */
+  .b-head { padding: 8px 24px 14px; flex: none; }
+  .b-head h1 { font-size: 34px; font-weight: 700; letter-spacing: -.03em; }
+  .b-head .meta { display: flex; gap: 16px; margin-top: 6px; color: var(--muted); font-size: 14px; align-items: center; }
+  .b-head .meta span { display: flex; gap: 5px; align-items: center; }
+  .b-packbar { margin: 0 16px; padding: 12px 16px; border-radius: 16px; background: var(--surface); display: flex; justify-content: space-between; align-items: center; font-size: 14px; flex: none; }
+  .b-packbar b { font-weight: 600; }
+  .b-packbar span { color: var(--muted); font-size: 13px; }
+  .b-map { position: relative; flex: 1; }
+  .b-map svg.path { position: absolute; inset: 0; }
+  .node { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 6px; transform: translate(-50%, -50%); }
+  .node .mini { border-radius: 18px; box-shadow: 0 8px 20px rgba(0,0,0,.35); }
+  .node .n { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .node.current .mini { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px #fff, 0 16px 34px rgba(0,0,0,.5); }
+  .playpill { position: absolute; left: 50%; transform: translateX(-50%); bottom: -40px; background: #fff; color: #111; font-size: 13px; font-weight: 700; padding: 6px 14px; border-radius: 14px; display: flex; gap: 5px; align-items: center; white-space: nowrap; }
+  .playpill svg { width: 12px; height: 12px; fill: #111; stroke: none; }
+
+  .b-bar { height: 56px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; }
+  .b-bar .title { text-align: center; }
+  .b-bar .title b { display: block; font-size: 17px; font-weight: 650; }
+  .b-bar .title span { font-size: 12px; color: var(--muted); }
+  .b-stats { display: flex; gap: 10px; padding: 10px 16px 0; flex: none; }
+  .b-stat { flex: 1; background: var(--surface); border-radius: 16px; padding: 12px 14px; }
+  .b-stat .k { font-size: 12px; color: var(--muted); }
+  .b-stat .v { font-size: 22px; font-weight: 650; margin-top: 2px; }
+  .b-stat.target { flex: none; width: 86px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+  .b-stage { flex: 1; display: grid; place-items: center; }
+  .b-tools { height: 112px; flex: none; display: flex; justify-content: space-around; padding: 6px 30px 0; }
+  .tool { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .tool .iconbtn { width: 56px; height: 56px; border-radius: 20px; background: var(--surface-2); }
+  .tool.on .iconbtn { background: #fff; color: #111; }
+  .tool .badge { font-size: 10px; color: var(--faint); margin-top: -4px; }
+
+  /* ---------- C · Chapters + Tabs ---------- */
+  .c-head { padding: 6px 22px 16px; flex: none; }
+  .c-head h1 { font-size: 32px; font-weight: 700; letter-spacing: -.03em; }
+  .c-head p { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .c-list { flex: 1; padding: 0 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+  .chapter { background: var(--surface); border-radius: 22px; padding: 14px; display: flex; gap: 14px; align-items: center; }
+  .chapter .mini { border-radius: 14px; flex: none; }
+  .chapter .body { flex: 1; min-width: 0; }
+  .chapter .eyebrow { font-size: 11px; color: var(--muted); text-transform: none; letter-spacing: .02em; }
+  .chapter .name { font-size: 17px; font-weight: 650; margin: 2px 0 10px; display: flex; justify-content: space-between; }
+  .chapter .name span { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .chapter .row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .chapter.locked { background: transparent; border: 1px dashed rgba(255,255,255,.1); }
+  .chapter.locked .name { color: var(--faint); }
+  .tabbar { height: 92px; flex: none; border-top: 1px solid var(--hair); background: rgba(24,24,29,.96); display: flex; padding: 8px 10px 0; }
+  .tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--faint); font-weight: 500; }
+  .tab .pill { width: 60px; height: 32px; border-radius: 16px; display: grid; place-items: center; }
+  .tab.on { color: var(--text); }
+  .tab.on .pill { background: var(--surface-2); }
+  .c-gamehead { padding: 4px 22px 0; flex: none; display: flex; justify-content: space-between; align-items: flex-end; }
+  .c-gamehead .eyebrow { font-size: 13px; color: var(--muted); }
+  .c-gamehead h1 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+  .chips { display: flex; gap: 8px; padding: 16px 22px 0; flex: none; }
+  .chip { background: var(--surface); border-radius: 12px; padding: 8px 12px; font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: baseline; }
+  .chip b { color: var(--text); font-size: 15px; font-weight: 650; }
+  .ring { position: relative; width: 52px; height: 52px; }
+  .ring span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; font-weight: 650; }
+  .c-stage { flex: 1; display: grid; place-items: center; }
+  .c-actions { display: flex; gap: 10px; padding: 0 16px 16px; flex: none; }
+  .c-actions .btn { flex: 1; height: 48px; border-radius: 16px; background: var(--surface-2); display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 600; }
+  .c-actions .btn svg { width: 18px; height: 18px; }
+  .statgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px; flex: none; }
+  .statcard { background: var(--surface); border-radius: 20px; padding: 16px; }
+  .statcard .k { font-size: 12px; color: var(--muted); }
+  .statcard .v { font-size: 34px; font-weight: 700; letter-spacing: -.02em; margin-top: 6px; }
+  .statcard .v small { font-size: 15px; color: var(--muted); font-weight: 500; }
+  .chartcard { margin: 10px 16px 0; background: var(--surface); border-radius: 20px; padding: 16px; flex: none; }
+  .chartcard .k { font-size: 13px; font-weight: 600; }
+  .chartcard .legend { display: flex; gap: 14px; font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .chartcard .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
+  .bars { display: flex; align-items: flex-end; gap: 10px; height: 130px; margin-top: 14px; border-bottom: 1px solid var(--hair); }
+  .bars .col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; position: relative; }
+  .bars .col i { width: 100%; border-radius: 5px 5px 2px 2px; display: block; }
+  .bars .col .par { position: absolute; left: -3px; right: -3px; height: 2px; background: rgba(255,255,255,.75); border-radius: 1px; }
+  .barlabels { display: flex; gap: 10px; margin-top: 6px; font-size: 10px; color: var(--faint); }
+  .barlabels span { flex: 1; text-align: center; }
+
+  /* ---------- presentation sheets ---------- */
+  .sheetpage { padding: 70px 80px 80px; color: #18171b; }
+  .sheetpage .kicker { font-size: 15px; font-weight: 600; color: #8a867f; letter-spacing: .04em; }
+  .sheetpage h1 { font-size: 46px; font-weight: 700; letter-spacing: -.03em; margin-top: 6px; }
+  .sheetpage .lede { font-size: 18px; color: #55525a; margin-top: 10px; max-width: 900px; line-height: 1.45; }
+  .phones { display: flex; gap: 56px; margin-top: 54px; align-items: flex-start; }
+  .phone { display: flex; flex-direction: column; gap: 22px; }
+  .frame { width: 414px; height: 868px; padding: 12px; border-radius: 62px; background: #0a0a0c; box-shadow: 0 0 0 1.5px #2c2b30 inset, 0 40px 80px -20px rgba(30,25,20,.35), 0 12px 24px -8px rgba(30,25,20,.18); }
+  .frame .screen { border-radius: 50px; }
+  .cap b { display: block; font-size: 19px; font-weight: 650; letter-spacing: -.01em; }
+  .cap span { display: block; font-size: 15px; color: #6b6870; margin-top: 4px; line-height: 1.4; max-width: 400px; }
+  .deskframe { margin-top: 64px; border-radius: 16px; overflow: hidden; width: 1440px; box-shadow: 0 0 0 1px #2c2b30, 0 40px 80px -20px rgba(30,25,20,.35); }
+  .deskchrome { height: 36px; background: #1c1c21; display: flex; align-items: center; justify-content: space-between; padding: 0 0 0 16px; color: #9a97a0; font-size: 12px; }
+  .deskchrome .win-ctl { display: flex; height: 100%; }
+  .deskchrome .win-ctl i { width: 46px; display: grid; place-items: center; font-style: normal; font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+/* ================= colour math (OKLab) ================= */
+const toLin = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+const toSrgb = c => { c = Math.max(0, Math.min(1, c)); return Math.round(255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055)); };
+function hexToLab(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = toLin(n >> 16 & 255), g = toLin(n >> 8 & 255), b = toLin(n & 255);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+          1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+          0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+}
+function labToHex([L, a, b]) {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
+  const r = toSrgb(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s);
+  const g = toSrgb(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s);
+  const bb = toSrgb(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s);
+  return '#' + [r, g, bb].map(v => v.toString(16).padStart(2, '0')).join('');
+}
+const oklch = (L, C, h) => labToHex([L, C * Math.cos(h * Math.PI / 180), C * Math.sin(h * Math.PI / 180)]);
+const lerp3 = (p, q, t) => p.map((v, i) => v + (q[i] - v) * t);
+
+function gradient(rows, cols, corners) {
+  const [tl, tr, bl, br] = corners.map(hexToLab), out = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const u = cols > 1 ? c / (cols - 1) : 0, v = rows > 1 ? r / (rows - 1) : 0;
+    const lab = lerp3(lerp3(tl, tr, u), lerp3(bl, br, u), v);
+    out.push({ hex: labToHex(lab), L: lab[0] });
+  }
+  return out;
+}
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function cornersFor(seed) {
+  const R = rng(seed * 7919 + 13); const h = R() * 360;
+  return [oklch(0.88, 0.11, h), oklch(0.74, 0.14, h + 60 + R() * 30), oklch(0.66, 0.12, h - 70 - R() * 30), oklch(0.42, 0.13, h + 160)];
+}
+function puzzle(rows, cols, corners, seed, solvedFrac = 0) {
+  const sol = gradient(rows, cols, corners), n = rows * cols, R = rng(seed);
+  const anc = new Set([0, cols - 1, (rows - 1) * cols, n - 1]);
+  const free = [...Array(n).keys()].filter(i => !anc.has(i));
+  const perm = [...Array(n).keys()], sh = free.slice();
+  for (let i = sh.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [sh[i], sh[j]] = [sh[j], sh[i]]; }
+  free.forEach((p, i) => perm[p] = sh[i]);
+  if (solvedFrac > 0) for (const p of free) if (R() < solvedFrac && perm[p] !== p) { const q = perm.indexOf(p); [perm[p], perm[q]] = [perm[q], perm[p]]; }
+  return { rows, cols, cells: perm.map((t, p) => ({ ...sol[t], anchor: anc.has(p), correct: t === p })) };
+}
+const solved = (rows, cols, corners) => ({ rows, cols, cells: gradient(rows, cols, corners).map((c, i) => ({ ...c, anchor: [0, cols - 1, (rows - 1) * cols, rows * cols - 1].includes(i), correct: true })) });
+
+/* ================= render helpers ================= */
+function board(pz, width, o = {}) {
+  const gap = o.gap ?? Math.max(3, Math.round(width / pz.cols * 0.085));
+  const tile = (width - gap * (pz.cols - 1)) / pz.cols, rad = o.radius ?? Math.round(tile * 0.17);
+  const height = tile * pz.rows + gap * (pz.rows - 1);
+  const cells = pz.cells.map((c, i) => {
+    const cls = ['tile', (o.sel || []).includes(i) ? 'sel' : '', (o.hint || []).includes(i) ? 'hint' : ''].join(' ');
+    const dot = c.L > 0.72 ? 'rgba(0,0,0,.42)' : 'rgba(255,255,255,.85)';
+    return `<div class="${cls}" style="background:${c.hex};border-radius:${rad}px">${c.anchor ? `<i class="anchor" style="background:${dot}"></i>` : ''}${o.marks && c.correct && !c.anchor ? `<i class="ok" style="background:${dot}"></i>` : ''}</div>`;
+  }).join('');
+  return `<div class="board" style="width:${width}px;height:${height}px;gap:${gap}px;grid-template-columns:repeat(${pz.cols},1fr);grid-template-rows:repeat(${pz.rows},1fr)">${cells}${o.sheen ? '<div class="sheen"></div><div class="sheen2"></div>' : ''}</div>`;
+}
+function mini(rows, cols, corners, size, o = {}) {
+  const gap = size / cols > 10 ? 1.5 : 1;
+  const cells = gradient(rows, cols, corners).map(c => `<div class="cell" style="background:${c.hex};border-radius:${Math.max(1, size / cols * 0.14)}px"></div>`).join('');
+  return `<div class="mini ${o.locked ? 'locked' : ''}" style="width:${size}px;height:${size * rows / cols}px;gap:${gap}px;grid-template-columns:repeat(${cols},1fr);${o.radius ? `border-radius:${o.radius}px` : ''}">${cells}${o.locked ? `<div class="lockicon">${I.lock}</div>` : ''}</div>`;
+}
+const STAR = 'M12 2.6l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.2 6.1 20.4l1.3-6.5L2.5 9.4l6.6-.8z';
+function stars(n, size = 10, total = 3) {
+  let s = ''; for (let i = 0; i < total; i++) s += `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><path d="${STAR}" fill="${i < n ? 'var(--star)' : 'rgba(255,255,255,.14)'}"/></svg>`;
+  return `<span class="stars">${s}</span>`;
+}
+const svg = (d, extra = '') => `<svg class="i" viewBox="0 0 24 24" ${extra}>${d}</svg>`;
+const I = {
+  more: svg('<circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/>'),
+  undo: svg('<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
+  lock: svg('<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>'),
+  up: svg('<path d="M6 15l6-6 6 6"/>'),
+  back: svg('<path d="M15 18l-6-6 6-6"/>'),
+  eye: svg('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  bulb: svg('<path d="M9 18h6M10 21.5h4"/><path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.5.4.8 1 .8 1.6V16h6v-.1c0-.6.3-1.2.8-1.6A6.5 6.5 0 0 0 12 2.5z"/>'),
+  restart: svg('<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/>'),
+  play: svg('<path d="M7 4.5v15l12-7.5z"/>'),
+  grid: svg('<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>'),
+  chart: svg('<path d="M5 20V12M12 20V5M19 20v-9"/>'),
+  sliders: svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'),
+  next: svg('<path d="M9 6l6 6-6 6"/>'),
+};
+const statusbar = () => `<div class="island"></div><div class="status"><span class="num">9:41</span><span class="sys">
+  <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg>
+  <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5l2.3-2.6a3.3 3.3 0 0 0-4.6 0z M3.4 6.6a6.6 6.6 0 0 1 9.2 0l1.3-1.4a8.6 8.6 0 0 0-11.8 0z M.6 3.6a10.6 10.6 0 0 1 14.8 0L16 2.9a11.6 11.6 0 0 0-16 0z" fill="#fff"/></svg>
+  <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="rgba(255,255,255,.4)"/><rect x="2" y="2" width="18" height="9" rx="2" fill="#fff"/><rect x="25" y="4.5" width="1.6" height="4" rx=".8" fill="rgba(255,255,255,.4)"/></svg></span></div>`;
+const phone = inner => `<div class="screen">${statusbar()}${inner}<div class="homebar"></div></div>`;
+
+/* ================= palettes ================= */
+const PAL = {
+  dusk:  ['#f6d27a', '#f0917c', '#3db3a4', '#4746b0'],
+  tide:  ['#dff3a6', '#62c9c0', '#f1a7c4', '#5157c4'],
+  ember: ['#ffe39a', '#ff7f5c', '#c9458a', '#3a2a6e'],
+};
+const brandMark = () => { const c = gradient(2, 2, PAL.dusk); return `<span class="mark">${c.map(x => `<i style="background:${x.hex}"></i>`).join('')}</span>`; };
+const aTop = (lvl = 12) => `<div class="a-top"><div class="brand">${brandMark()}Gradoku</div><div class="right"><span class="lvlchip">Level <b class="num">${lvl}</b></span><div class="iconbtn">${I.more}</div></div></div>`;
+
+/* ================= Layout A · Zen Canvas ================= */
+const A_PZ = puzzle(5, 5, PAL.dusk, 42, 0.35);
+function A1() {
+  return phone(`${aTop()}
+  <div class="a-stage">
+    <div class="a-pack">Pack 2 · 5 × 5</div>
+    ${board(A_PZ, 358, { sel: [7] })}
+    <div class="a-hud"><div class="stats"><span class="stat"><b class="num">14</b>moves</span><span class="stat"><b class="num">11</b>best</span></div><div class="iconbtn filled">${I.undo}</div></div>
+  </div>
+  <div class="a-pull"><span class="handle"></span><span>Levels</span></div>`);
+}
+function levelSheet(perRow, thumb) {
+  const packs = [
+    { name: 'Pack 1', size: '4 × 4', r: 4, done: 10, stars: [3,3,3,2,3,3,2,3,3,3] },
+    { name: 'Pack 2', size: '5 × 5', r: 5, done: 1, stars: [3], current: 1 },
+    { name: 'Pack 3', size: '6 × 6', r: 6, locked: true },
+  ];
+  return packs.map((p, pi) => {
+    const total = p.stars ? p.stars.reduce((a, b) => a + b, 0) : 0;
+    const thumbs = [...Array(perRow === 6 && p.locked ? 6 : (p.locked ? 5 : 10))].map((_, i) => {
+      const idx = pi * 10 + i + 1, lockedT = p.locked || (p.current !== undefined && i > p.current);
+      const cur = p.current === i;
+      return `<div class="thumb ${cur ? 'current' : ''}">${mini(p.r, p.r, cornersFor(idx), thumb, { locked: lockedT })}<span class="lbl">${lockedT ? '' : (cur ? `<span class="num" style="color:var(--text);font-weight:600">${idx}</span>` : stars(p.stars[i], 9))}</span></div>`;
+    }).join('');
+    return `<div class="pack ${p.locked ? 'locked' : ''}"><div class="pack-head"><b>${p.name} · ${p.size}</b><span>${p.locked ? 'Finish pack 2 to unlock' : `${p.done}/10 · ${total} ★`}</span></div><div class="thumbs">${thumbs}</div></div>`;
+  }).join('');
+}
+function A3() {
+  return phone(`${aTop()}
+  <div class="a-stage">
+    <div class="a-pack">Pack 2 · 5 × 5</div>
+    ${board(A_PZ, 358)}
+    <div class="a-hud"><div class="stats"><span class="stat"><b class="num">14</b>moves</span><span class="stat"><b class="num">11</b>best</span></div><div class="iconbtn filled">${I.undo}</div></div>
+  </div>
+  <div class="a-pull"><span class="handle"></span><span>Levels</span></div>
+  <div class="scrim"></div>
+  <div class="sheet"><div class="handle"></div>
+    <div class="sheet-head"><h2>Levels</h2><span class="total">${stars(1, 13, 1)}<span class="num">31 / 360</span></span></div>
+    ${levelSheet(5, 58)}
+  </div>`);
+}
+function A4() {
+  return phone(`${aTop()}
+  <div class="a-stage" style="gap:34px">
+    <div class="a-pack">Pack 2 · 5 × 5</div>
+    ${board(solved(5, 5, PAL.dusk), 358, { sheen: true })}
+    <div class="win">
+      <h1>Solved</h1>
+      ${stars(3, 30)}
+      <div class="sub num">12 moves · 10 is perfect</div>
+      <div class="next"><div class="bar"><i style="width:62%"></i></div>Level 13 in 2 s</div>
+      <div class="textbtns"><span>${I.restart}Replay</span><span>Next${I.next}</span></div>
+    </div>
+  </div>
+  <div style="height:40px"></div>`);
+}
+function A5() {
+  const pz = puzzle(7, 7, PAL.tide, 7, 0.4);
+  return `<div class="desk">
+    <div class="a-top"><div class="brand">${brandMark()}Gradoku</div><div class="right"><span class="lvlchip">Level <b class="num">27</b></span><div class="iconbtn">${I.more}</div></div></div>
+    <div class="desk-body">
+      <div class="desk-main">
+        <div class="a-pack">Pack 3 · 7 × 7</div>
+        ${board(pz, 600, { sel: [24] })}
+        <div class="a-hud" style="width:600px"><div class="stats"><span class="stat"><b class="num">31</b>moves</span><span class="stat"><b class="num">—</b>best</span></div>
+          <div style="display:flex;align-items:center;gap:22px"><span class="kbd"><span><kbd>Ctrl Z</kbd>undo</span><span><kbd>L</kbd>levels</span></span><div class="iconbtn filled">${I.undo}</div></div></div>
+      </div>
+      <div class="desk-side">
+        <div class="sheet-head"><h2>Levels</h2><span class="total">${stars(1, 13, 1)}<span class="num">54 / 360</span></span></div>
+        ${[
+          { name: 'Pack 1', size: '4 × 4', r: 4, st: [3,3,3,2,3,3,2,3,3,3] },
+          { name: 'Pack 2', size: '5 × 5', r: 5, st: [3,2,3,3,1,3,2,3,3,2] },
+          { name: 'Pack 3', size: '7 × 7', r: 7, st: [3,3,2,3,2,3], cur: 6 },
+          { name: 'Pack 4', size: '8 × 8', r: 8, locked: true },
+        ].map((p, pi) => `<div class="pack ${p.locked ? 'locked' : ''}"><div class="pack-head"><b>${p.name} · ${p.size}</b><span>${p.locked ? 'Locked' : `${p.st.length}/10 · ${p.st.reduce((a, b) => a + b, 0)} ★`}</span></div><div class="thumbs">${
+          [...Array(p.locked ? 6 : 10)].map((_, i) => { const idx = pi * 10 + i + 1, lk = p.locked || (p.cur !== undefined && i > p.cur), cur = p.cur === i;
+            return `<div class="thumb ${cur ? 'current' : ''}">${mini(p.r, p.r, cornersFor(idx + 3), 52, { locked: lk })}<span class="lbl">${lk ? '' : cur ? `<span class="num" style="color:var(--text);font-weight:600">${idx}</span>` : stars(p.st[i], 8)}</span></div>`; }).join('')
+        }</div></div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ================= Layout B · Level Map ================= */
+function B1() {
+  const nodes = [
+    { n: 8, x: 110, y: 65, st: 3 }, { n: 9, x: 280, y: 145, st: 2 }, { n: 10, x: 175, y: 245, st: 3 },
+    { n: 11, x: 85, y: 345, st: 2 }, { n: 12, x: 200, y: 450, cur: true }, { n: 13, x: 315, y: 590, lock: true }, { n: 14, x: 150, y: 690, lock: true },
+  ];
+  const d = nodes.map((p, i) => (i ? 'L' : 'M') + p.x + ' ' + p.y).join(' ');
+  return phone(`
+  <div class="b-head"><h1>Gradoku</h1><div class="meta"><span>${stars(1, 13, 1)}<span class="num">31 / 360</span></span><span>11 levels solved</span></div></div>
+  <div class="b-packbar"><b>Pack 2 · 5 × 5</b><span class="num">1 / 10</span></div>
+  <div class="b-map">
+    <svg class="path" width="390" height="700"><path d="${d}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/></svg>
+    ${nodes.map(p => {
+      const s = p.cur ? 96 : 70, rows = p.n <= 10 ? 4 : 5;
+      return `<div class="node ${p.cur ? 'current' : ''}" style="left:${p.x}px;top:${p.y + 10}px">${mini(rows, rows, cornersFor(p.n), s, { locked: p.lock, radius: p.cur ? 22 : 16 })}${p.cur ? `<span class="playpill">${I.play}Play 12</span>` : `<span class="n">${p.lock ? p.n : stars(p.st, 10)}</span>`}</div>`;
+    }).join('')}
+  </div>`);
+}
+function B2() {
+  const pz = puzzle(4, 4, PAL.ember, 9, 0.3);
+  return phone(`
+  <div class="b-bar"><div class="iconbtn">${I.back}</div><div class="title"><b>Level 7</b><span>Pack 1 · 4 × 4</span></div><div class="iconbtn">${I.restart}</div></div>
+  <div class="b-stats">
+    <div class="b-stat"><div class="k">Moves</div><div class="v num">9</div></div>
+    <div class="b-stat"><div class="k">Perfect</div><div class="v num">8</div></div>
+    <div class="b-stat target">${mini(4, 4, PAL.ember, 40, { radius: 8 })}<div class="k" style="font-size:11px;color:var(--muted)">Target</div></div>
+  </div>
+  <div class="b-stage">${board(pz, 350, { hint: [5, 10] })}</div>
+  <div class="b-tools">
+    <div class="tool"><div class="iconbtn">${I.undo}</div>Undo</div>
+    <div class="tool on"><div class="iconbtn">${I.bulb}</div>Hint<span class="badge">2 left</span></div>
+    <div class="tool"><div class="iconbtn">${I.eye}</div>Peek</div>
+  </div>`);
+}
+
+/* ================= Layout C · Chapters + Tabs ================= */
+const tabbar = on => `<div class="tabbar">${[['Play', I.play], ['Levels', I.grid], ['Stats', I.chart], ['Settings', I.sliders]].map(([l, ic]) => `<div class="tab ${l === on ? 'on' : ''}"><span class="pill">${ic}</span>${l}</div>`).join('')}</div>`;
+function C1() {
+  const ch = [
+    { n: 1, name: 'First Light', r: 4, done: 10, st: 28, pal: PAL.dusk },
+    { n: 2, name: 'Tidepool', r: 5, done: 3, st: 8, pal: PAL.tide },
+    { n: 3, name: 'Ember', r: 6, lock: true, pal: PAL.ember },
+    { n: 4, name: 'Aurora', r: 8, lock: true, pal: cornersFor(4) },
+    { n: 5, name: 'Deep Field', r: 10, lock: true, pal: cornersFor(9) },
+  ];
+  return phone(`
+  <div class="c-head"><h1>Levels</h1><p>13 of 50 solved · 36 ★</p></div>
+  <div class="c-list">${ch.map(c => `<div class="chapter ${c.lock ? 'locked' : ''}">${mini(c.r, c.r, c.pal, 72, { locked: c.lock })}
+    <div class="body"><div class="eyebrow">Chapter ${c.n} · ${c.r} × ${c.r}</div><div class="name">${c.name}${c.lock ? `<span>Locked</span>` : ''}</div>
+    ${c.lock ? '' : `<div class="bar"><i style="width:${c.done * 10}%"></i></div><div class="row"><span class="num">${c.done} / 10</span><span style="display:flex;gap:4px;align-items:center">${stars(1, 11, 1)}<span class="num">${c.st}</span></span></div>`}</div></div>`).join('')}
+  </div>
+  ${tabbar('Levels')}`);
+}
+function C2() {
+  const pz = puzzle(5, 5, PAL.tide, 3, 0.5);
+  const placed = pz.cells.filter(c => c.correct).length, frac = placed / 25, C = 2 * Math.PI * 22;
+  return phone(`
+  <div class="c-gamehead"><div><div class="eyebrow">Chapter 2 · Tidepool</div><h1>Level 3</h1></div>
+    <div class="ring"><svg width="52" height="52" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="4"/><circle cx="26" cy="26" r="22" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="${C * frac} ${C}" transform="rotate(-90 26 26)"/></svg><span class="num">${placed}/25</span></div></div>
+  <div class="chips"><span class="chip">Moves <b class="num">9</b></span><span class="chip">Time <b class="num">1:24</b></span><span class="chip">Par <b class="num">14</b></span></div>
+  <div class="c-stage">${board(pz, 358, { marks: true, sel: [12] })}</div>
+  <div class="c-actions"><div class="btn">${I.undo}Undo</div><div class="btn">${I.restart}Restart</div></div>
+  ${tabbar('Play')}`);
+}
+function C3() {
+  const data = [[12, 10], [15, 14], [9, 9], [18, 13], [14, 14], [22, 17], [16, 16], [21, 19], [19, 19], [9, 14]];
+  const max = 24, labels = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+  const colors = gradient(1, 10, [PAL.tide[0], PAL.tide[1], PAL.tide[0], PAL.tide[3]]);
+  return phone(`
+  <div class="c-head"><h1>Stats</h1><p>Since 2 Dec 2026</p></div>
+  <div class="statgrid">
+    <div class="statcard"><div class="k">Levels solved</div><div class="v num">13</div></div>
+    <div class="statcard"><div class="k">Stars</div><div class="v num">36<small> / 39</small></div></div>
+    <div class="statcard"><div class="k">Perfect solves</div><div class="v num">8</div></div>
+    <div class="statcard"><div class="k">Day streak</div><div class="v num">5</div></div>
+  </div>
+  <div class="chartcard"><div class="k">Moves vs. par · last 10 levels</div>
+    <div class="legend"><span><i style="background:${colors[3].hex}"></i>Your moves</span><span><i style="background:#fff;height:2px;vertical-align:3px"></i>Par</span></div>
+    <div class="bars">${data.map(([m, p], i) => `<div class="col"><span class="par" style="bottom:${p / max * 100}%"></span><i style="height:${m / max * 100}%;background:${colors[i].hex}"></i></div>`).join('')}</div>
+    <div class="barlabels">${labels.map(l => `<span class="num">${l}</span>`).join('')}</div>
+  </div>
+  <div style="flex:1"></div>
+  ${tabbar('Stats')}`);
+}
+
+/* ================= presentation sheets ================= */
+const SCREENS = { A1, A3, A4, A5, B1, B2, C1, C2, C3 };
+const framed = (fn, title, desc) => `<div class="phone"><div class="frame">${fn()}</div><div class="cap"><b>${title}</b><span>${desc}</span></div></div>`;
+const SHEETS = {
+  A: () => `<div class="sheetpage" style="width:1600px">
+    <div class="kicker">LAYOUT A · CHOSEN</div><h1>Zen Canvas</h1>
+    <p class="lede">The board is the home screen. There are no menus to get through: the app opens on your current level, a win moves straight on to the next one, and the level list sits in a sheet you swipe up from below.</p>
+    <div class="phones">
+      ${framed(A1, 'Playing', 'Board fills the screen. Dots mark the fixed corner tiles; the selected tile lifts. Moves, best and undo below.')}
+      ${framed(A3, 'Level sheet', 'Swipe up from anywhere. Packs by grid size, each level shown as a preview of its gradient, with stars and locks.')}
+      ${framed(A4, 'Solved', 'The colours sweep across the board, stars appear, and the next level loads automatically. Replay or skip ahead.')}
+    </div>
+    <div class="deskframe"><div class="deskchrome"><span>Gradoku</span><span class="win-ctl"><i>–</i><i>▢</i><i>✕</i></span></div>${A5()}</div>
+    <div class="cap" style="margin-top:22px"><b>Wide screens: desktop and web</b><span style="max-width:900px">Same screen, but the level sheet becomes a side panel that stays open. Keyboard shortcuts for undo and the level list.</span></div>
+  </div>`,
+  B: () => `<div class="sheetpage" style="width:1140px">
+    <div class="kicker">LAYOUT B</div><h1>Level Map</h1>
+    <p class="lede">A journey map on the home screen; the game screen has a toolbar with undo, hints and a peek at the target.</p>
+    <div class="phones">
+      ${framed(B1, 'Home · map', 'Levels laid out along a winding path. Solved levels show their gradient and stars; the next one is highlighted.')}
+      ${framed(B2, 'Game', 'Header with back and restart. Move count, perfect score and the target image above the board. Hint outlines a swap.')}
+    </div></div>`,
+  C: () => `<div class="sheetpage" style="width:1610px">
+    <div class="kicker">LAYOUT C</div><h1>Chapters + Tabs</h1>
+    <p class="lede">A full app shell: bottom tabs for Play, Levels, Stats and Settings. Levels are grouped into named chapters by grid size.</p>
+    <div class="phones">
+      ${framed(C1, 'Levels', 'Named chapters with progress bars and star totals. Locked chapters are shown as outlines.')}
+      ${framed(C2, 'Play', 'Progress ring shows tiles in place; small dots mark tiles that are already correct. Moves, time and par shown as chips.')}
+      ${framed(C3, 'Stats', 'Totals, streak, and a chart of moves against par for recent levels.')}
+    </div></div>`,
+  compare: () => `<div class="sheetpage" style="width:1610px">
+    <div class="kicker">GRADOKU · LAYOUT OPTIONS</div><h1>Three directions</h1>
+    <p class="lede">The same colour system and board in each; what differs is how you get around the app. A was chosen.</p>
+    <div class="phones">
+      ${framed(A1, 'A · Zen Canvas  ✓', 'Opens on the board. Level list in a swipe-up sheet. Fewest screens.')}
+      ${framed(B1, 'B · Level Map', 'Opens on a winding map of levels. Game screen has hint and peek tools.')}
+      ${framed(C1, 'C · Chapters + Tabs', 'Bottom tabs: Play, Levels, Stats, Settings. Named chapters.')}
+    </div></div>`,
+};
+
+const q = new URLSearchParams(location.search);
+const root = document.getElementById('root');
+if (q.get('screen')) { document.body.classList.add('bare'); root.innerHTML = SCREENS[q.get('screen')](); }
+else root.innerHTML = SHEETS[q.get('sheet') || 'compare']();
+</script>
+</body>
+</html>

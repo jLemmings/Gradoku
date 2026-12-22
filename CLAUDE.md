@@ -1,0 +1,67 @@
+# Gradoku
+
+A colour-sorting puzzle game in Flutter for Android, iOS, web, Windows, macOS and Linux. Players swap tiles until the grid is a smooth gradient. Design decisions are in `PLAN.md`; repository setup is in `README.md`.
+
+**Never commit or push.** Leave changes uncommitted for review.
+
+**Keep this file current.** Update it in the same change when commands, structure or rules here stop being true.
+
+## Commands
+
+```sh
+flutter run                                    # -d windows | chrome | <device>
+flutter test                                   # unit and widget tests
+flutter test --coverage && dart run tool/check_coverage.dart 90
+flutter test integration_test -d <device>      # uses its own saved data
+flutter analyze
+dart format .
+```
+
+Before finishing a change, `dart format .`, `flutter analyze` and `flutter test` must all be clean.
+
+### Golden tests
+
+`test/golden/` compares screenshots. They only match on Linux, so they are skipped elsewhere. After an intended visual change, update them on Linux with the Flutter version from `pubspec.yaml`, and look at every changed image:
+
+```sh
+flutter test -t golden --update-goldens
+```
+
+On failure CI uploads the differences as the `golden-failures` artifact.
+
+## Structure
+
+- `lib/src/domain/`: game rules, colour maths and level generation. Pure Dart: no Flutter imports.
+- `lib/src/data/`: saved data, repository interfaces and their `shared_preferences` implementations.
+- `lib/src/state/`: `ChangeNotifier` controllers. No state-management package.
+- `lib/src/ui/`: widgets. They talk to controllers and never to repositories.
+- `test/helpers/`: `AppHarness` starts the whole app on fakes; `solutionFor` returns the swaps that solve a board.
+
+Import Material from `package:material_ui/material_ui.dart`, not `package:flutter/material.dart`.
+
+## Rules that are easy to break
+
+- **Levels must never change.** They are generated from their index, and players' best scores belong to those exact boards. Changes to `SeededRandom`, `palette.dart`, `shuffler.dart` or the catalog's existing entries alter them. Use `SeededRandom`, never `dart:math`'s `Random`.
+- **Every pair of tiles** in a level must differ by at least `minTileDistance`. New packs may need a higher `lowestContrast`; the tests check all levels.
+- **Anchor patterns must not be symmetric**, or a mirrored board looks solved when it isn't.
+- **A tile's identity is its solved position:** `board.tiles[position] == position` means it is home.
+- **Undo doesn't give the move back.** Otherwise players could test swaps for free.
+- **Changing the saved JSON** needs a new key (`progress.v2`) and a migration.
+- **`BuildInfo`'s constructor fields stay required.** With defaults, `dart fix` deletes the `--dart-define` lookups.
+- **The win countdown** needs `pump`, not `pumpAndSettle`, in tests. Settling runs it out and loads the next level.
+
+## Tests
+
+Every change needs tests. CI fails below 90% line coverage or if a file in `lib/` is never loaded by a test. `layout_test.dart` runs every grid shape on six screen sizes at 1× and 2× text, so fix overflows rather than excluding a size.
+
+## CI and releases
+
+- `ci.yml` runs on every push: checks and the integration test, then all builds. Feature branches also publish an installable pre-release tagged `dev-<branch>`.
+- `build.yml` builds every platform, for both `ci.yml` and `release-please.yml`.
+- `dev-release-cleanup.yml` deletes a branch's pre-release along with the branch.
+- iOS and web are only compiled. macOS builds are unsigned.
+- The Flutter version is set once, in `pubspec.yaml`. Renovate updates it.
+- Call scripts in workflows as `bash tool/ci/x.sh`. Files committed from Windows aren't executable.
+- Check workflow changes with [actionlint](https://github.com/rhysd/actionlint).
+
+Commit messages follow Conventional Commits (`feat:`, `fix:`, `chore:`, ...), because release-please derives versions and the changelog from them. Don't edit `CHANGELOG.md` or the version in `pubspec.yaml` by hand.

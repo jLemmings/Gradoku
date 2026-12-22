@@ -1,0 +1,136 @@
+name: CI
+
+# Runs on pushes, not pull requests: each commit gets one run, and pull
+# requests still show its result.
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-flutter
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: flutter analyze
+      - run: flutter test --coverage
+      - run: dart run tool/check_coverage.dart 90
+      - name: Upload golden differences
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: golden-failures
+          path: test/golden/failures/
+          if-no-files-found: ignore
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-flutter
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build libgtk-3-dev xvfb
+      - run: xvfb-run -a flutter test integration_test -d linux
+
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      dev: ${{ steps.plan.outputs.dev }}
+      tag: ${{ steps.plan.outputs.tag }}
+      name: ${{ steps.plan.outputs.name }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: plan
+        env:
+          BRANCH: ${{ github.ref_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          version=$(sed -nE 's/^version: ([^+]+).*/\1/p' pubspec.yaml)
+          case "$BRANCH" in
+            master | renovate/* | release-please--*)
+              {
+                echo "dev=false"
+                echo "name=gradoku-ci"
+                echo "version=$version"
+              } >> "$GITHUB_OUTPUT" ;;
+            *)
+              slug=$(bash tool/ci/branch_slug.sh "$BRANCH")
+              {
+                echo "dev=true"
+                echo "tag=dev-$slug"
+                echo "name=gradoku-dev-$slug"
+                echo "version=$version-dev.$RUN_NUMBER"
+              } >> "$GITHUB_OUTPUT" ;;
+          esac
+
+  build:
+    needs: [check, integration, plan]
+    uses: ./.github/workflows/build.yml
+    with:
+      channel: ${{ needs.plan.outputs.dev == 'true' && 'dev' || 'ci' }}
+      name: ${{ needs.plan.outputs.name }}
+      version: ${{ needs.plan.outputs.version }}
+      build-number: ${{ github.run_number }}
+    secrets: inherit
+
+  dev-release:
+    needs: [plan, build]
+    if: needs.plan.outputs.dev == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.ref_name }}
+      TAG: ${{ needs.plan.outputs.tag }}
+      NAME: ${{ needs.plan.outputs.name }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Write release notes
+        run: |
+          cat > notes.md <<EOF
+          Test build of \`$BRANCH\` at $GITHUB_SHA, version $VERSION. [Build log]($RUN_URL)
+
+          Replaced on every push, and deleted with the branch.
+
+          | Device | File | How to install |
+          | --- | --- | --- |
+          | Android | \`$NAME.apk\` | Open it and allow installing from this source. Installs as **Gradoku Dev**, next to the released app. |
+          | Windows | \`$NAME-windows-x64.zip\` | Unzip and run \`gradoku.exe\`. If SmartScreen appears, choose More info, then Run anyway. |
+          | macOS | \`$NAME-macos.zip\` | Unzip, run \`xattr -dr com.apple.quarantine gradoku.app\` in Terminal, then open the app. |
+          | Linux | \`$NAME-linux-x64.tar.gz\` | Unpack and run \`./gradoku\`. Needs GTK 3. |
+
+          There is no iOS build yet, because Apple requires a paid developer account.
+          EOF
+      - name: Replace the branch's dev release
+        run: |
+          # The branch may have been deleted while this was building.
+          if ! gh api "repos/$GH_REPO/git/ref/heads/$BRANCH" --silent; then
+            echo "::notice::$BRANCH no longer exists, so nothing was published."
+            exit 0
+          fi
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release delete "$TAG" --cleanup-tag --yes
+          fi
+          gh release create "$TAG" dist/* \
+            --target "$GITHUB_SHA" \
+            --title "Dev · $BRANCH · ${GITHUB_SHA::7}" \
+            --notes-file notes.md \
+            --prerelease --latest=false

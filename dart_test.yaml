@@ -1,0 +1,3 @@
+tags:
+  # Compares screenshots, which only match on Linux. See CLAUDE.md.
+  golden:
