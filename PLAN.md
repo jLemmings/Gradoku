@@ -121,18 +121,18 @@ CI runs on pushes rather than on pull requests, so each commit gets one run and 
    - `macos-latest`: `macos --release`, `ios --release --no-codesign` (iOS is only compiled)
 
    Each job uploads its installable output as a workflow artifact.
-4. **dev-release** (needs `build`): only on branches other than `master`, `renovate/**` and release-please's own. See below.
+4. **dev-release** (needs `build`): on every branch except `renovate/**` and release-please's own. See below.
 
 Flutter is installed with `subosito/flutter-action`, which reads the version from `pubspec.yaml` (`flutter-version-file`). The version is set in one place, and Renovate can update it. Each branch's runs share a concurrency group with `cancel-in-progress`, so a new push cancels the run that is already going.
 
 ### Dev builds on every feature branch
-Every push to a feature branch publishes a **GitHub pre-release** that you can install from on any supported device. Opening it on the device and tapping the file is enough. Workflow artifacts would not work for this, because they need a GitHub login and are wrapped in a zip.
+Every push to a branch, `master` included, publishes a **GitHub pre-release** that you can install from on any supported device. Opening it on the device and tapping the file is enough. Workflow artifacts would not work for this, because they need a GitHub login and are wrapped in a zip.
 
 **Release per branch**
 - Tag `dev-<branch-slug>`, e.g. `feature/level-sheet` becomes `dev-feature-level-sheet`.
-- Title: `Dev · <branch> · <short-sha>`.
+- Title: `Dev · <branch> · <newest version>`.
 - Marked `--prerelease` and `--latest=false`, so it never shows up as the latest release.
-- It is replaced on every push: the old release and tag are deleted, and a new one is created with `gh release create --target <sha>`. Each branch only ever has one dev release, and it is always the newest build.
+- Each push adds its files to the branch's release and moves the tag. Earlier versions stay available until the branch is deleted.
 - The release notes list the commit, the run link and how to install on each platform.
 - The `dev-*` tags don't match release-please's `vX.Y.Z` pattern, so release-please ignores them.
 
@@ -140,10 +140,10 @@ Every push to a feature branch publishes a **GitHub pre-release** that you can i
 
 | Platform | File | How to install |
 | -------- | ---- | -------------- |
-| Android  | `gradoku-dev-<slug>.apk` (one APK for all CPU types) | Open the file and allow installing from this source. App ID `ch.joshuahemmings.gradoku.dev`, named **Gradoku Dev**, so it installs alongside the store app. |
-| Windows  | `gradoku-dev-<slug>-windows-x64.zip` | Unzip and run `gradoku.exe`. The Visual C++ runtime DLLs are included in the zip, so it runs on a fresh Windows install. |
-| macOS    | `gradoku-dev-<slug>-macos.zip` (runs on Intel and Apple silicon, signed for local use only) | Unzip and run `xattr -dr com.apple.quarantine gradoku.app` once. Recent macOS versions no longer offer right-click → Open for unsigned apps. |
-| Linux    | `gradoku-dev-<slug>-linux-x64.tar.gz` | Unpack and run `./gradoku`. Needs GTK 3, which most desktop Linux systems have. |
+| Android  | `gradoku-<slug>-<version>.apk` (one APK for all CPU types) | Open the file and allow installing from this source. App ID `ch.joshuahemmings.gradoku.dev`, named **Gradoku Dev**, so it installs alongside the store app. |
+| Windows  | `gradoku-<slug>-<version>-windows-x64.zip` | Unzip and run `gradoku.exe`. The Visual C++ runtime DLLs are included in the zip, so it runs on a fresh Windows install. |
+| macOS    | `gradoku-<slug>-<version>-macos.zip` (runs on Intel and Apple silicon, signed for local use only) | Unzip and run `xattr -dr com.apple.quarantine gradoku.app` once. Recent macOS versions no longer offer right-click → Open for unsigned apps. |
+| Linux    | `gradoku-<slug>-<version>-linux-x64.tar.gz` | Unpack and run `./gradoku`. Needs GTK 3, which most desktop Linux systems have. |
 | iOS, web | — | Built only to check they compile. An installable iOS build needs a paid Apple Developer account. Added later. |
 
 **Version and build info**

@@ -58,7 +58,7 @@ jobs:
         run: |
           version=$(sed -nE 's/^version: ([^+]+).*/\1/p' pubspec.yaml)
           case "$BRANCH" in
-            master | renovate/* | release-please--*)
+            renovate/* | release-please--*)
               {
                 echo "dev=false"
                 echo "name=gradoku-ci"
@@ -69,7 +69,7 @@ jobs:
               {
                 echo "dev=true"
                 echo "tag=dev-$slug"
-                echo "name=gradoku-dev-$slug"
+                echo "name=gradoku-$slug-$version-dev.$RUN_NUMBER"
                 echo "version=$version-dev.$RUN_NUMBER"
               } >> "$GITHUB_OUTPUT" ;;
           esac
@@ -104,15 +104,16 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+          skip-decompress: true
       - name: Write release notes
         run: |
           row() {
             if [ -e "dist/$2" ]; then echo "| $1 | \`$2\` | $3 |"; fi
           }
           {
-            echo "Test build of \`$BRANCH\` at $GITHUB_SHA, version $VERSION. [Build log]($RUN_URL)"
+            echo "Newest test build of \`$BRANCH\`: version $VERSION, commit $GITHUB_SHA. [Build log]($RUN_URL)"
             echo
-            echo "Replaced on every push, and deleted with the branch."
+            echo "Earlier versions are under Assets. Everything here is deleted with the branch."
             echo
             echo "| Device | File | How to install |"
             echo "| --- | --- | --- |"
@@ -121,18 +122,23 @@ jobs:
             row macOS "$NAME-macos.zip" "Unzip, run \`xattr -dr com.apple.quarantine gradoku.app\` in Terminal, then open the app."
             row Linux "$NAME-linux-x64.tar.gz" "Unpack and run \`./gradoku\`. Needs GTK 3."
           } > notes.md
-      - name: Replace the branch's dev release
+      - name: Publish to the branch's dev release
         run: |
           # The branch may have been deleted while this was building.
           if ! gh api "repos/$GH_REPO/git/ref/heads/$BRANCH" --silent; then
             echo "::notice::$BRANCH no longer exists, so nothing was published."
             exit 0
           fi
+          title="Dev · $BRANCH · $VERSION"
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release delete "$TAG" --cleanup-tag --yes
+            # Add to the release, so earlier versions stay available.
+            gh release upload "$TAG" dist/* --clobber
+            gh release edit "$TAG" --title "$title" --notes-file notes.md
+            gh api --method PATCH "repos/$GH_REPO/git/refs/tags/$TAG" \
+              -f sha="$GITHUB_SHA" -F force=true --silent ||
+              echo "::warning::Could not move the tag $TAG. The files are up to date."
+          else
+            gh release create "$TAG" dist/* \
+              --target "$GITHUB_SHA" --title "$title" --notes-file notes.md \
+              --prerelease --latest=false
           fi
-          gh release create "$TAG" dist/* \
-            --target "$GITHUB_SHA" \
-            --title "Dev · $BRANCH · ${GITHUB_SHA::7}" \
-            --notes-file notes.md \
-            --prerelease --latest=false

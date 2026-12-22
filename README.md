@@ -8,7 +8,7 @@ Runs on Android, Windows, macOS, Linux, iOS and the web.
 
 ## Install a test build
 
-Every feature branch has its own pre-release on the repository's Releases page, named `Dev · <branch> · <commit>`. For now it has an Android APK only, with install steps. It is replaced on every push and deleted with the branch.
+Every branch, `master` included, has its own pre-release on the [Releases page](https://github.com/jLemmings/Gradoku/releases), named `Dev · <branch> · <newest version>`. Each push adds an APK to it, such as `gradoku-master-0.1.0-dev.12.apk`, and earlier versions stay there. Open the page on your phone and tap the APK. A branch's pre-release is deleted with the branch.
 
 Android won't install an older build over a newer one. To go back to an older branch, uninstall Gradoku Dev first.
 

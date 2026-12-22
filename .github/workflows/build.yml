@@ -91,8 +91,9 @@ jobs:
           echo "Signed with the $([ "$GRADOKU_CHANNEL" = release ] && echo release || echo dev) key: $actual"
       - uses: actions/upload-artifact@v7
         with:
-          name: android
-          path: dist/
+          path: dist/*
+          archive: false
+          if-no-files-found: error
 
   linux:
     if: contains(vars.EXTRA_PLATFORMS, 'linux')
@@ -110,8 +111,9 @@ jobs:
           tar -czf "dist/$GRADOKU_NAME-linux-x64.tar.gz" --transform "s,^\.,gradoku," -C build/linux/x64/release/bundle .
       - uses: actions/upload-artifact@v7
         with:
-          name: linux
-          path: dist/
+          path: dist/*
+          archive: false
+          if-no-files-found: error
 
   windows:
     if: contains(vars.EXTRA_PLATFORMS, 'windows')
@@ -140,8 +142,9 @@ jobs:
           Compress-Archive "$app\*" "dist\$env:GRADOKU_NAME-windows-x64.zip"
       - uses: actions/upload-artifact@v7
         with:
-          name: windows
-          path: dist/
+          path: dist/*
+          archive: false
+          if-no-files-found: error
 
   # One job for both, because macOS runners are the expensive ones.
   apple:
@@ -161,8 +164,9 @@ jobs:
         run: bash tool/ci/build.sh ios --no-codesign
       - uses: actions/upload-artifact@v7
         with:
-          name: macos
-          path: dist/
+          path: dist/*
+          archive: false
+          if-no-files-found: error
 
   web:
     if: contains(vars.EXTRA_PLATFORMS, 'web')
