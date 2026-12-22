@@ -30,12 +30,14 @@ defaults:
   run:
     shell: bash
 
+# Prefixed because tools read generic names: flutter-action takes CHANNEL as
+# the Flutter channel to install.
 env:
-  NAME: ${{ inputs.name }}
-  CHANNEL: ${{ inputs.channel }}
-  VERSION: ${{ inputs.version }}
-  BUILD_NUMBER: ${{ inputs.build-number }}
-  BRANCH: ${{ github.ref_name }}
+  GRADOKU_NAME: ${{ inputs.name }}
+  GRADOKU_CHANNEL: ${{ inputs.channel }}
+  GRADOKU_VERSION: ${{ inputs.version }}
+  GRADOKU_BUILD_NUMBER: ${{ inputs.build-number }}
+  GRADOKU_BRANCH: ${{ github.ref_name }}
 
 jobs:
   android:
@@ -57,7 +59,7 @@ jobs:
           if [ -n "$KEYSTORE" ]; then
             base64 --decode <<< "$KEYSTORE" > "$RUNNER_TEMP/gradoku.jks"
             echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/gradoku.jks" >> "$GITHUB_ENV"
-          elif [ "$CHANNEL" = release ]; then
+          elif [ "$GRADOKU_CHANNEL" = release ]; then
             # An app signed with a throwaway key could never be updated.
             echo "::error::Add the ANDROID_RELEASE_* secrets, then re-run this job. See README.md."
             exit 1
@@ -70,10 +72,10 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ inputs.channel == 'release' && secrets.ANDROID_RELEASE_KEY_ALIAS || secrets.ANDROID_DEV_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ inputs.channel == 'release' && secrets.ANDROID_RELEASE_KEY_PASSWORD || secrets.ANDROID_DEV_KEY_PASSWORD }}
         run: |
-          dev=$([ "$CHANNEL" = dev ] && echo true || echo false)
+          dev=$([ "$GRADOKU_CHANNEL" = dev ] && echo true || echo false)
           bash tool/ci/build.sh apk --android-project-arg "dev=$dev"
           mkdir dist
-          mv build/app/outputs/flutter-apk/app-release.apk "dist/$NAME.apk"
+          mv build/app/outputs/flutter-apk/app-release.apk "dist/$GRADOKU_NAME.apk"
       - uses: actions/upload-artifact@v7
         with:
           name: android
@@ -91,7 +93,7 @@ jobs:
       - run: bash tool/ci/build.sh linux
       - run: |
           mkdir dist
-          tar -czf "dist/$NAME-linux-x64.tar.gz" --transform "s,^\.,gradoku," -C build/linux/x64/release/bundle .
+          tar -czf "dist/$GRADOKU_NAME-linux-x64.tar.gz" --transform "s,^\.,gradoku," -C build/linux/x64/release/bundle .
       - uses: actions/upload-artifact@v7
         with:
           name: linux
@@ -120,7 +122,7 @@ jobs:
             Copy-Item "$($crt.FullName)\$dll" $app
           }
           New-Item -ItemType Directory dist | Out-Null
-          Compress-Archive "$app\*" "dist\$env:NAME-windows-x64.zip"
+          Compress-Archive "$app\*" "dist\$env:GRADOKU_NAME-windows-x64.zip"
       - uses: actions/upload-artifact@v7
         with:
           name: windows
@@ -138,7 +140,7 @@ jobs:
       - run: bash tool/ci/build.sh macos
       - run: |
           mkdir dist
-          ditto -c -k --keepParent build/macos/Build/Products/Release/gradoku.app "dist/$NAME-macos.zip"
+          ditto -c -k --keepParent build/macos/Build/Products/Release/gradoku.app "dist/$GRADOKU_NAME-macos.zip"
       - name: Check that iOS compiles
         run: bash tool/ci/build.sh ios --no-codesign
       - uses: actions/upload-artifact@v7
