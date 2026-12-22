@@ -31,11 +31,14 @@ Gradoku is a colour-sorting puzzle game built with Flutter. Each level is a grid
 
 ### Difficulty curve
 Difficulty goes up in three ways:
-1. **Grid size:** twelve sizes from 4×4 to 12×12, including rectangles such as 6×9.
+1. **Grid size:** from 4×4 to 14×18, including rectangles such as 6×9. The largest are tall, to fit phones.
 2. **Fewer anchors:** from the whole frame down to two corners.
 3. **Colours closer together:** the corner colours are chosen nearer to each other in OKLab, so neighbouring tiles differ less.
 
-Levels come in **packs** of 10, 120 levels in all. One pack covers one grid size and gets harder within the pack.
+Levels come in **packs** of 10, 1000 levels in all. A pack has one grid size, and its levels have fewer and fewer anchors.
+
+- **Levels 1–120:** a new grid size in every pack, up to 12×12. The contrast starts high in each pack and falls within it.
+- **Levels 121–1000:** eleven larger sizes with eight packs each. The colours get closer with every level: the most similar pair of tiles goes from 0.02 apart to 0.011 (ΔE in OKLab).
 
 ### Scoring
 - `minSwaps = tiles − cycles(permutation)` is the fewest swaps that can solve the board.
@@ -44,8 +47,8 @@ Levels come in **packs** of 10, 120 levels in all. One pack covers one grid size
 
 ### Level generation
 - Each level is generated from a **seed** (`levelIndex → seed`), so it comes out the same every time. This makes levels easy to test and means no level data ships with the app.
-- `LevelCatalog` maps each index to `LevelSpec(rows, cols, anchorPattern, paletteSeed, contrast)`.
-- Corner colours come from the seed, within lightness and chroma limits so every colour can be shown on screen. Every pair of tiles, not only neighbours, differs by at least 0.02 (ΔE in OKLab), so no level comes down to guessing.
+- `LevelCatalog` maps each index to `LevelSpec(rows, cols, anchors, seed, tileDistance, contrast)`.
+- Corner colours come from the seed, within lightness and chroma limits so every colour can be shown on screen. Every pair of tiles, not only neighbours, differs by at least the level's `tileDistance`, so no level comes down to guessing.
 
 ## 2. Architecture
 
@@ -67,7 +70,7 @@ lib/
   src/data/                     Progress, Settings, repository interfaces
     prefs_repositories.dart     shared_preferences implementations
   src/state/                    game, progress and settings controllers
-  src/ui/                       game/, levels/, settings/, theme/, about sheet
+  src/ui/                       home/, game/, levels/, settings/, theme/, about sheet
 test/                           mirrors lib/, plus golden/ and helpers/
 integration_test/               plays level 1 end to end
 tool/                           coverage check and CI scripts
@@ -86,7 +89,8 @@ Layout **A · Zen Canvas** was chosen. Rendered mockups of all three candidates 
 
 Alternatives considered: [comparison](docs/mockups/layout-comparison.png) · [B · Level Map](docs/mockups/layout-b-level-map.png) · [C · Chapters + Tabs](docs/mockups/layout-c-chapters.png). Single screens are in `docs/mockups/screens/`.
 
-- The board **is** the home screen. The app opens straight into the current level.
+- The app opens on a **start screen** (concept 1 in `docs/mockups/start-screen/`): a mixed-up board next to the sorted one, a Play button, and all levels below. Once a level is solved, the top shows the next level instead. Play stays within reach while scrolling.
+- Play opens the next unsolved level. The back button returns to the start screen, and an unfinished level is kept until another one is opened.
 - A top bar shows `Gradoku`, the level number and a `⋮` menu (settings, About).
 - Under the board: move count, best score and an undo button.
 - **Win:** the colours sweep across the board, the stars animate in, and the next level loads automatically.

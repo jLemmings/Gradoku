@@ -38,7 +38,8 @@ class LevelSpec {
     required this.cols,
     required this.anchors,
     required this.seed,
-    required this.contrast,
+    required this.tileDistance,
+    this.contrast,
   });
 
   /// Zero-based position in the catalog.
@@ -48,6 +49,14 @@ class LevelSpec {
   final AnchorPattern anchors;
   final int seed;
 
+  /// Smallest difference allowed between any two tiles.
+  ///
+  /// It applies to every pair and not only to neighbours: two tiles that look
+  /// alike anywhere on the board would make the level a guess.
+  final double tileDistance;
+
   /// How far apart the corner colours are, from 0 (identical) to 1.
-  final double contrast;
+  ///
+  /// Null brings them as close together as [tileDistance] allows.
+  final double? contrast;
 }

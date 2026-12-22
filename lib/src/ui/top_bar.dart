@@ -1,35 +1,53 @@
 import 'package:gradoku/src/ui/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// App name, level number and menu.
+/// App name and menu, shared by all screens.
 class TopBar extends StatelessWidget {
   const new({
-    required this.levelNumber,
     required this.isDevBuild,
-    required this.onRestart,
     required this.onSettings,
     required this.onAbout,
-    required this.onMenuToggled,
+    this.trailing,
+    this.onBack,
+    this.onRestart,
+    this.onMenuToggled,
     super.key,
   });
 
-  final int levelNumber;
   final bool isDevBuild;
-  final VoidCallback onRestart;
+
+  /// Shown before the menu button.
+  final Widget? trailing;
+
+  /// Replaces the logo with a back button.
+  final VoidCallback? onBack;
+
+  /// Adds "Restart level" to the menu.
+  final VoidCallback? onRestart;
   final VoidCallback onSettings;
   final VoidCallback onAbout;
 
   /// Called with true when the menu opens and false when it closes.
-  final ValueChanged<bool> onMenuToggled;
+  final ValueChanged<bool>? onMenuToggled;
 
   @override
   Widget build(BuildContext context) => SizedBox(
     height: 56,
     child: Row(
       children: [
-        const SizedBox(width: 20),
-        const _BrandMark(),
-        const SizedBox(width: 10),
+        if (onBack == null) ...const [
+          SizedBox(width: 20),
+          _BrandMark(),
+          SizedBox(width: 10),
+        ] else ...[
+          const SizedBox(width: 4),
+          IconButton(
+            onPressed: onBack,
+            tooltip: 'All levels',
+            icon: const Icon(Icons.arrow_back_rounded),
+          ),
+          const SizedBox(width: 4),
+        ],
         // Both sides shrink to fit when the system text size is large.
         Expanded(
           flex: 3,
@@ -56,27 +74,24 @@ class TopBar extends StatelessWidget {
           child: FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerRight,
-            child: Text(
-              'Level $levelNumber',
-              style: const TextStyle(
-                fontSize: 15,
-                color: AppColors.muted,
-                fontFeatures: numberFeatures,
-              ),
-            ),
+            child: trailing,
           ),
         ),
         PopupMenuButton<VoidCallback>(
           tooltip: 'Menu',
           icon: const Icon(Icons.more_vert_rounded),
-          onOpened: () => onMenuToggled(true),
-          onCanceled: () => onMenuToggled(false),
+          onOpened: () => onMenuToggled?.call(true),
+          onCanceled: () => onMenuToggled?.call(false),
           onSelected: (action) {
-            onMenuToggled(false);
+            onMenuToggled?.call(false);
             action();
           },
           itemBuilder: (context) => [
-            PopupMenuItem(value: onRestart, child: const Text('Restart level')),
+            if (onRestart != null)
+              PopupMenuItem(
+                value: onRestart,
+                child: const Text('Restart level'),
+              ),
             PopupMenuItem(value: onSettings, child: const Text('Settings')),
             PopupMenuItem(value: onAbout, child: const Text('About')),
           ],

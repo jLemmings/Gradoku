@@ -43,5 +43,6 @@ List<int> levelColors(LevelSpec spec) => generateTileColors(
   seed: spec.seed,
   rows: spec.rows,
   cols: spec.cols,
+  tileDistance: spec.tileDistance,
   contrast: spec.contrast,
 );

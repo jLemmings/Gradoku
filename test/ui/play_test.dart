@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../helpers/app_harness.dart';
 import '../helpers/fakes.dart';
+import '../helpers/solver.dart';
 
 void main() {
   // Level 1 is 4 × 4 with a fixed frame, so 5, 6, 9 and 10 can move.
@@ -14,7 +15,7 @@ void main() {
   const b = 6;
   const anchor = 1;
 
-  testWidgets('opens straight on the current level', (tester) async {
+  testWidgets('play opens the next level', (tester) async {
     await AppHarness.start(tester, progress: solvedUpTo(11));
     expect(find.text('Level 12'), findsOneWidget);
     expect(find.text('Pack 2 · 5 × 5'), findsOneWidget);
@@ -184,8 +185,11 @@ void main() {
         tester,
         progress: solvedUpTo(levelCount - 1),
       );
-      app.game.restart();
-      await app.solve();
+      // Tapping through 240 swaps would take a while.
+      for (final (from, to) in solutionFor(app.game.board)) {
+        app.game.swap(from, to);
+      }
+      await app.settle();
       expect(find.text('That was the last level.'), findsOneWidget);
       expect(find.text('Next'), findsNothing);
       await tester.pump(WinPanel.countdown * 2);

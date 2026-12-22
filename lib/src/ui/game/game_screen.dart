@@ -6,17 +6,16 @@ import 'package:gradoku/src/build_info.dart';
 import 'package:gradoku/src/domain/level_catalog.dart';
 import 'package:gradoku/src/state/game_controller.dart';
 import 'package:gradoku/src/state/settings_controller.dart';
-import 'package:gradoku/src/ui/about_sheet.dart';
+import 'package:gradoku/src/ui/app_sheets.dart';
 import 'package:gradoku/src/ui/game/game_board.dart';
 import 'package:gradoku/src/ui/game/game_hud.dart';
-import 'package:gradoku/src/ui/game/top_bar.dart';
 import 'package:gradoku/src/ui/game/win_panel.dart';
 import 'package:gradoku/src/ui/levels/level_list.dart';
-import 'package:gradoku/src/ui/settings/settings_sheet.dart';
 import 'package:gradoku/src/ui/theme/app_theme.dart';
+import 'package:gradoku/src/ui/top_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The home screen: the current level, with the level list a swipe away.
+/// The level being played, with the level list a swipe away.
 ///
 /// On wide windows the level list is a side panel instead of a sheet.
 class GameScreen extends StatefulWidget {
@@ -70,15 +69,9 @@ class _GameScreenState extends State<GameScreen> {
     }
   }
 
-  Future<void> _showSheet(WidgetBuilder builder) async {
+  Future<void> _cover(Future<void> Function() showSheet) async {
     setState(() => _covered = true);
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: builder,
-    );
+    await showSheet();
     if (mounted) setState(() => _covered = false);
   }
 
@@ -87,18 +80,21 @@ class _GameScreenState extends State<GameScreen> {
       setState(() => _panelOpen = !_panelOpen);
     } else if (!_covered) {
       unawaited(
-        _showSheet(
-          (context) => DraggableScrollableSheet(
-            expand: false,
-            initialChildSize: 0.78,
-            maxChildSize: 0.95,
-            builder: (context, scroll) => LevelList(
-              game: _game,
-              controller: scroll,
-              onSelected: (index) {
-                Navigator.pop(context);
-                _game.loadLevel(index);
-              },
+        _cover(
+          () => showAppSheet(
+            context,
+            (context) => DraggableScrollableSheet(
+              expand: false,
+              initialChildSize: 0.78,
+              maxChildSize: 0.95,
+              builder: (context, scroll) => LevelList(
+                game: _game,
+                controller: scroll,
+                onSelected: (index) {
+                  Navigator.pop(context);
+                  _game.loadLevel(index);
+                },
+              ),
             ),
           ),
         ),
@@ -107,19 +103,13 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _showSettings() => unawaited(
-    _showSheet(
-      (context) => SettingsSheet(
-        settings: widget.settings,
-        onResetProgress: () {
-          _game.progress.reset();
-          _game.loadLevel(0);
-        },
-      ),
+    _cover(
+      () => showSettingsSheet(context, settings: widget.settings, game: _game),
     ),
   );
 
   void _showAbout() =>
-      unawaited(_showSheet((context) => AboutSheet(info: widget.buildInfo)));
+      unawaited(_cover(() => showAboutSheet(context, widget.buildInfo)));
 
   @override
   Widget build(BuildContext context) => CallbackShortcuts(
@@ -141,8 +131,16 @@ class _GameScreenState extends State<GameScreen> {
             builder: (context, _) => Column(
               children: [
                 TopBar(
-                  levelNumber: _game.level.number,
                   isDevBuild: widget.buildInfo.isDev,
+                  trailing: Text(
+                    'Level ${_game.level.number}',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      color: AppColors.muted,
+                      fontFeatures: numberFeatures,
+                    ),
+                  ),
+                  onBack: () => Navigator.pop(context),
                   onRestart: _game.restart,
                   onSettings: _showSettings,
                   onAbout: _showAbout,

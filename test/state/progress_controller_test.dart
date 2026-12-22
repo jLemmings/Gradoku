@@ -11,7 +11,7 @@ void main() {
     expect(progress.isUnlocked(0), isTrue);
     expect(progress.isUnlocked(1), isFalse);
     expect(progress.totalStars, 0);
-    expect(progress.availableStars, 360);
+    expect(progress.availableStars, 3000);
   });
 
   test('solving a level unlocks the next, moves on, saves and notifies', () {
@@ -25,6 +25,21 @@ void main() {
     expect(progress.currentLevel, 1);
     expect(store.saved.results[0]!.moves, 5);
     expect(notified, 1);
+  });
+
+  test('the next level is the first unsolved one', () {
+    int nextAfter(int solved) => ProgressController(
+      FakeProgressRepository(),
+      solvedUpTo(solved),
+    ).nextLevel;
+    expect(nextAfter(0), 0);
+    expect(nextAfter(4), 4);
+    expect(nextAfter(levelCount), levelCount - 1);
+    // Replaying an old level doesn't change it.
+    final progress = ProgressController(FakeProgressRepository(), solvedUpTo(4))
+      ..recordSolved(1, moves: 9, stars: 1);
+    expect(progress.nextLevel, 4);
+    expect(progress.solvedCount, 4);
   });
 
   test('keeps the best of repeated results', () {

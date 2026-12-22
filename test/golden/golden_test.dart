@@ -2,9 +2,6 @@
 @TestOn('linux')
 library;
 
-import 'dart:io';
-
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gradoku/src/build_info.dart';
 import 'package:gradoku/src/data/settings.dart';
@@ -12,14 +9,40 @@ import 'package:material_ui/material_ui.dart';
 
 import '../helpers/app_harness.dart';
 import '../helpers/fakes.dart';
+import '../helpers/fonts.dart';
 
 void main() {
-  setUpAll(_loadFonts);
+  setUpAll(loadFonts);
 
   Future<void> matches(String name) => expectLater(
     find.byType(MaterialApp),
     matchesGoldenFile('images/$name.png'),
   );
+
+  testWidgets('start screen, first time', (tester) async {
+    await AppHarness.start(tester, play: false);
+    await matches('home_first_time');
+  });
+
+  testWidgets('start screen, coming back', (tester) async {
+    await AppHarness.start(tester, progress: solvedUpTo(47), play: false);
+    await matches('home');
+    await tester.tap(find.text('Go to level 48'));
+    await tester.pumpAndSettle();
+    await matches('home_scrolled');
+  });
+
+  testWidgets('start screen among the largest levels', (tester) async {
+    await AppHarness.start(tester, progress: solvedUpTo(994), play: false);
+    await tester.tap(find.text('Go to level 995'));
+    await tester.pumpAndSettle();
+    await matches('home_largest_levels');
+  });
+
+  testWidgets('start screen on a desktop', (tester) async {
+    await AppHarness.start(tester, size: desktop, play: false);
+    await matches('home_desktop');
+  });
 
   testWidgets('playing', (tester) async {
     final app = await AppHarness.start(tester, progress: solvedUpTo(11));
@@ -43,7 +66,7 @@ void main() {
   });
 
   testWidgets('largest level', (tester) async {
-    await AppHarness.start(tester, progress: solvedUpTo(119));
+    await AppHarness.start(tester, progress: solvedUpTo(999));
     await matches('largest_level');
   });
 
@@ -84,19 +107,4 @@ void main() {
     await AppHarness.start(tester, size: desktop, progress: solvedUpTo(36));
     await matches('desktop');
   });
-}
-
-/// Tests draw text as boxes by default. Use the fonts from the Flutter SDK.
-Future<void> _loadFonts() async {
-  final root = Platform.environment['FLUTTER_ROOT']!;
-  final fonts = '$root/bin/cache/artifacts/material_fonts';
-  Future<ByteData> read(String file) async =>
-      ByteData.sublistView(await File('$fonts/$file').readAsBytes());
-  final roboto = FontLoader('Roboto');
-  for (final weight in ['Regular', 'Medium', 'Bold']) {
-    roboto.addFont(read('Roboto-$weight.ttf'));
-  }
-  final icons = FontLoader('MaterialIcons')
-    ..addFont(read('MaterialIcons-Regular.otf'));
-  await Future.wait([roboto.load(), icons.load()]);
 }

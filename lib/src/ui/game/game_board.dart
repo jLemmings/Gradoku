@@ -41,6 +41,13 @@ class _GameBoardState extends State<GameBoard>
   int? _dragged;
   Offset _dragOffset = Offset.zero;
 
+  /// The tiles that aren't being dragged, and what they were built from.
+  ///
+  /// A drag rebuilds the board on every frame. Reusing these means only the
+  /// dragged tile is rebuilt, which matters on boards of up to 252 tiles.
+  List<Widget> _stillTiles = const [];
+  Object? _stillTilesKey;
+
   bool get _reduceMotion =>
       widget.settings.reduceMotion || MediaQuery.disableAnimationsOf(context);
 
@@ -95,11 +102,14 @@ class _GameBoardState extends State<GameBoard>
       );
       // Raised tiles go last so they are painted above their neighbours.
       final raised = _dragged ?? widget.selected;
-      final order = [
-        for (var i = 0; i < widget.board.tiles.length; i++)
-          if (i != raised) i,
-        ?raised,
-      ];
+      final key = (widget, constraints.biggest, raised, _reduceMotion);
+      if (key != _stillTilesKey) {
+        _stillTilesKey = key;
+        _stillTiles = [
+          for (var i = 0; i < widget.board.tiles.length; i++)
+            if (i != raised) _tile(i, geometry),
+        ];
+      }
       return GestureDetector(
         // Each tile has its own semantics action.
         excludeFromSemantics: true,
@@ -113,7 +123,8 @@ class _GameBoardState extends State<GameBoard>
           clipBehavior: Clip.none,
           children: [
             const Positioned.fill(child: ColoredBox(color: Colors.transparent)),
-            for (final position in order) _tile(position, geometry),
+            ..._stillTiles,
+            if (raised != null) _tile(raised, geometry),
             Positioned.fill(
               child: IgnorePointer(
                 child: CustomPaint(

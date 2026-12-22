@@ -17,11 +17,21 @@ class ProgressController extends ChangeNotifier {
   final ProgressRepository _repository;
   Progress _progress;
 
-  /// The level to open the app on.
+  /// The level played last, or the one after it if that was solved.
   int get currentLevel {
     final saved = _progress.currentLevel.clamp(0, levelCount - 1);
     return isUnlocked(saved) ? saved : 0;
   }
+
+  /// The first level that isn't solved yet, or the last one if all are.
+  int get nextLevel {
+    for (var i = 0; i < levelCount; i++) {
+      if (!isSolved(i)) return i;
+    }
+    return levelCount - 1;
+  }
+
+  int get solvedCount => _progress.results.length;
 
   int get totalStars =>
       _progress.results.values.fold(0, (sum, result) => sum + result.stars);

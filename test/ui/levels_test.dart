@@ -26,8 +26,8 @@ void main() {
       progress: solvedUpTo(2, stars: 2),
     );
     await app.openLevels();
-    expect(find.text('4 / 360'), findsOneWidget);
-    expect(find.text('2/10 solved'), findsOneWidget);
+    expect(find.text('4 / 3000'), findsOneWidget);
+    expect(find.text('2 of 10 solved'), findsOneWidget);
     expect(find.text('Finish pack 1 to unlock'), findsOneWidget);
 
     LevelThumb thumb(int number) => tester.widget(_level(number));

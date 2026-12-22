@@ -34,15 +34,15 @@ On failure CI uploads the differences as the `golden-failures` artifact.
 - `lib/src/domain/`: game rules, colour maths and level generation. Pure Dart: no Flutter imports.
 - `lib/src/data/`: saved data, repository interfaces and their `shared_preferences` implementations.
 - `lib/src/state/`: `ChangeNotifier` controllers. No state-management package.
-- `lib/src/ui/`: widgets. They talk to controllers and never to repositories.
-- `test/helpers/`: `AppHarness` starts the whole app on fakes; `solutionFor` returns the swaps that solve a board.
+- `lib/src/ui/`: widgets. They talk to controllers and never to repositories. The app opens on `home/home_screen.dart`, which opens `game/game_screen.dart` on top.
+- `test/helpers/`: `AppHarness` starts the whole app on fakes and presses Play unless told not to; `solutionFor` returns the swaps that solve a board.
 
 Import Material from `package:material_ui/material_ui.dart`, not `package:flutter/material.dart`.
 
 ## Rules that are easy to break
 
-- **Levels must never change.** They are generated from their index, and players' best scores belong to those exact boards. Changes to `SeededRandom`, `palette.dart`, `shuffler.dart` or the catalog's existing entries alter them. Use `SeededRandom`, never `dart:math`'s `Random`.
-- **Every pair of tiles** in a level must differ by at least `minTileDistance`. New packs may need a higher `lowestContrast`; the tests check all levels.
+- **Levels must never change.** They are generated from their index, and players' best scores belong to those exact boards. The checksums in `level_generation_test.dart` must stay the same; add levels only at the end. Changes to `SeededRandom`, `palette.dart`, `shuffler.dart` or the catalog's existing entries alter them. Use `SeededRandom`, never `dart:math`'s `Random`.
+- **Every pair of tiles** in a level must differ by at least its `tileDistance`. That is 0.02 for the first 120 levels and then falls to 0.011 at level 1000. The tests check all levels.
 - **Anchor patterns must not be symmetric**, or a mirrored board looks solved when it isn't.
 - **A tile's identity is its solved position:** `board.tiles[position] == position` means it is home.
 - **Undo doesn't give the move back.** Otherwise players could test swaps for free.
@@ -58,7 +58,8 @@ Every change needs tests. CI fails below 90% line coverage or if a file in `lib/
 
 - `ci.yml` runs on every push: checks and the integration test, then the builds. Every branch except Renovate's and release-please's also publishes a pre-release tagged `dev-<branch>`. Each push adds its APK there and keeps the earlier ones.
 - `build.yml` is shared by `ci.yml` and `release-please.yml`. It builds Android, plus any platforms listed in the repository variable `EXTRA_PLATFORMS` (`linux windows apple web`). Only Android is on for now.
-- APKs must be signed with the real dev or release key. `build.yml` checks the certificate fingerprint and fails otherwise.
+- Releases also build an `.aab` for Google Play. The listing is in `docs/store/`; keep it and `PRIVACY.md` true when features, permissions or stored data change.
+- APKs and bundles must be signed with the real dev or release key. `build.yml` checks the certificate fingerprint and fails otherwise.
 - To rebuild an existing release, run `release-please.yml` by hand with its tag. Re-running the whole workflow skips the build, because the release already exists.
 - Upload build outputs with `archive: false` and download them with `skip-decompress: true`, so nobody gets an APK inside a zip.
 - Prefix variables in `build.yml` with `GRADOKU_`. Tools read generic names such as `CHANNEL`.

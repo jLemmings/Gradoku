@@ -2,7 +2,7 @@ import 'package:gradoku/src/build_info.dart';
 import 'package:gradoku/src/state/game_controller.dart';
 import 'package:gradoku/src/state/progress_controller.dart';
 import 'package:gradoku/src/state/settings_controller.dart';
-import 'package:gradoku/src/ui/game/game_screen.dart';
+import 'package:gradoku/src/ui/home/home_screen.dart';
 import 'package:gradoku/src/ui/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -36,7 +36,7 @@ class _GradokuAppState extends State<GradokuApp> {
     title: 'Gradoku',
     debugShowCheckedModeBanner: false,
     theme: buildAppTheme(),
-    home: GameScreen(
+    home: HomeScreen(
       game: _game,
       settings: widget.settings,
       buildInfo: widget.buildInfo,

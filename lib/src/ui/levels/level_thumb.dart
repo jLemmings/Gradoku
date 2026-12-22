@@ -1,6 +1,6 @@
 import 'package:gradoku/src/domain/level.dart';
 import 'package:gradoku/src/domain/level_catalog.dart';
-import 'package:gradoku/src/ui/game/board_geometry.dart';
+import 'package:gradoku/src/ui/levels/board_preview.dart';
 import 'package:gradoku/src/ui/stars.dart';
 import 'package:gradoku/src/ui/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,10 +26,14 @@ class LevelThumb extends StatelessWidget {
 
   static const captionHeight = 22.0;
 
+  /// Generating a level's colours takes a moment, so keep them.
+  static final _colors = <int, List<int>>{};
+
   @override
   Widget build(BuildContext context) {
     final isLocked = onTap == null;
     final stars = this.stars;
+    final spec = levelSpecAt(index);
     return Semantics(
       button: true,
       enabled: !isLocked,
@@ -64,8 +68,15 @@ class LevelThumb extends StatelessWidget {
                       children: [
                         ClipRRect(
                           borderRadius: BorderRadius.circular(9),
-                          child: CustomPaint(
-                            painter: _PreviewPainter(index, isLocked: isLocked),
+                          child: BoardPreview(
+                            spec: spec,
+                            colors: isLocked
+                                ? null
+                                : _colors.putIfAbsent(
+                                    index,
+                                    () => levelColors(spec),
+                                  ),
+                            minGap: 1,
                           ),
                         ),
                         if (isLocked)
@@ -85,14 +96,13 @@ class LevelThumb extends StatelessWidget {
               child: Center(
                 child: stars != null
                     ? Stars(earned: stars, size: 12)
-                    : isLocked
-                    ? null
                     : Text(
                         '${index + 1}',
                         textScaler: TextScaler.noScaling,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: isLocked ? null : FontWeight.w600,
+                          color: isLocked ? AppColors.muted : AppColors.text,
                         ),
                       ),
               ),
@@ -102,40 +112,4 @@ class LevelThumb extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Paints a level's solved gradient, or a grey grid if it is locked.
-class _PreviewPainter extends CustomPainter {
-  new(this.index, {required this.isLocked});
-
-  final int index;
-  final bool isLocked;
-
-  /// Generating a big level's colours takes a moment, so keep them.
-  static final _colors = <int, List<int>>{};
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final spec = levelSpecAt(index);
-    final geometry = BoardGeometry(
-      rows: spec.rows,
-      cols: spec.cols,
-      size: size,
-      minGap: 1,
-    );
-    final radius = Radius.circular(geometry.tileRadius);
-    final colors = isLocked
-        ? null
-        : _colors.putIfAbsent(index, () => levelColors(spec));
-    for (var i = 0; i < spec.rows * spec.cols; i++) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(geometry.rectOf(i), radius),
-        Paint()..color = colors == null ? AppColors.raised : Color(colors[i]),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_PreviewPainter oldDelegate) =>
-      oldDelegate.index != index || oldDelegate.isLocked != isLocked;
 }

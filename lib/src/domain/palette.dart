@@ -3,12 +3,6 @@ import 'dart:math' as math;
 import 'package:gradoku/src/domain/color_math.dart';
 import 'package:gradoku/src/domain/seeded_random.dart';
 
-/// Smallest difference allowed between any two tiles of a level.
-///
-/// It applies to every pair and not only to neighbours: two tiles that look
-/// alike anywhere on the board would make the level a guess.
-const minTileDistance = 0.02;
-
 /// The four corner colours a level's gradient is blended from.
 class GradientCorners {
   const new({
@@ -64,29 +58,52 @@ double closestPairDistance(List<int> colors) {
 /// Generates the solved tile colours for a level.
 ///
 /// Tries palettes from the seed until every pair of tiles is at least
-/// [minTileDistance] apart, and falls back to the clearest one it found.
+/// [tileDistance] apart, and falls back to the clearest one it found.
+/// Without a [contrast], it then moves the colours together until the closest
+/// pair is only just that far apart.
 List<int> generateTileColors({
   required int seed,
   required int rows,
   required int cols,
-  required double contrast,
+  required double tileDistance,
+  double? contrast,
   int maxAttempts = 60,
 }) {
   final random = SeededRandom(seed);
   var best = <int>[];
   var bestDistance = -1.0;
   for (var attempt = 0; attempt < maxAttempts; attempt++) {
-    final colors = _randomCorners(random)
-        .withContrast(contrast)
-        .tileColors(rows, cols);
+    final corners = _randomCorners(random).withContrast(contrast ?? 1);
+    final colors = corners.tileColors(rows, cols);
     final distance = closestPairDistance(colors);
     if (distance > bestDistance) {
       best = colors;
       bestDistance = distance;
     }
-    if (distance >= minTileDistance) break;
+    if (distance >= tileDistance) {
+      if (contrast != null) break;
+      return _tighten(corners, rows, cols, distance, tileDistance);
+    }
   }
   return best;
+}
+
+/// Lowers the contrast of [corners] until the closest tiles, now [distance]
+/// apart, are about [target] apart and no closer.
+List<int> _tighten(
+  GradientCorners corners,
+  int rows,
+  int cols,
+  double distance,
+  double target,
+) {
+  // Distances shrink in step with the contrast, but rounding to screen colours
+  // can bring a pair slightly too close.
+  for (var contrast = target / distance; contrast < 1; contrast += 0.002) {
+    final colors = corners.withContrast(contrast).tileColors(rows, cols);
+    if (closestPairDistance(colors) >= target) return colors;
+  }
+  return corners.tileColors(rows, cols);
 }
 
 GradientCorners _randomCorners(SeededRandom random) {

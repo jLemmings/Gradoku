@@ -23,7 +23,7 @@ class Progress {
     },
   );
 
-  /// Zero-based index of the level the app opens on.
+  /// Zero-based index of the level played last.
   final int currentLevel;
 
   /// Best results by zero-based level index. Only solved levels are present.

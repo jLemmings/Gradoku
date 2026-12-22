@@ -7,6 +7,7 @@ import 'package:gradoku/src/state/game_controller.dart';
 import 'package:gradoku/src/state/progress_controller.dart';
 import 'package:gradoku/src/state/settings_controller.dart';
 import 'package:gradoku/src/ui/game/game_screen.dart';
+import 'package:gradoku/src/ui/home/play_button.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fakes.dart';
@@ -25,12 +26,14 @@ class AppHarness {
   final FakeProgressRepository progressStore;
   final FakeSettingsRepository settingsStore;
 
+  /// Starts the app and presses Play, unless [play] is false.
   static Future<AppHarness> start(
     WidgetTester tester, {
     Size size = phone,
     Progress progress = const Progress(),
     Settings settings = const Settings(),
     BuildInfo buildInfo = BuildInfo.current,
+    bool play = true,
   }) async {
     tester.view
       ..physicalSize = size
@@ -49,6 +52,7 @@ class AppHarness {
       ),
     );
     await tester.pump();
+    if (play) await harness.play();
     return harness;
   }
 
@@ -64,6 +68,29 @@ class AppHarness {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
+  }
+
+  /// Lets one screen replace another, which takes longer.
+  Future<void> settlePage() async {
+    await settle();
+    await settle();
+  }
+
+  /// Opens the next unsolved level from the start screen.
+  Future<void> play() async {
+    final button = find.byType(PlayButton).first;
+    // With very large text it can start below the edge of a small screen.
+    if (button.hitTestable().evaluate().isEmpty) {
+      await tester.ensureVisible(button);
+      await tester.pump();
+    }
+    await tester.tap(button);
+    await settlePage();
+  }
+
+  Future<void> goBack() async {
+    await tester.tap(find.byTooltip('All levels'));
+    await settlePage();
   }
 
   Future<void> tapTile(int position) async {

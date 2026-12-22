@@ -4,6 +4,7 @@ import 'package:gradoku/src/data/prefs_repositories.dart';
 import 'package:gradoku/src/state/progress_controller.dart';
 import 'package:gradoku/src/state/settings_controller.dart';
 import 'package:gradoku/src/ui/game/game_screen.dart';
+import 'package:gradoku/src/ui/home/play_button.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -39,10 +40,16 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> play(WidgetTester tester) async {
+    await tester.tap(find.byType(PlayButton));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('solving level 1 unlocks level 2, which survives a restart', (
     tester,
   ) async {
     await launch(tester);
+    await play(tester);
     expect(find.text('Level 1'), findsOneWidget);
 
     final game = tester.widget<GameScreen>(find.byType(GameScreen)).game;
@@ -62,6 +69,8 @@ void main() {
     expect(find.text('Level 2'), findsOneWidget);
 
     await launch(tester);
+    expect(find.text('1 of 1000 solved'), findsOneWidget);
+    await play(tester);
     expect(find.text('Level 2'), findsOneWidget);
     final restored = tester.widget<GameScreen>(find.byType(GameScreen)).game;
     expect(restored.progress.resultOf(0)!.stars, 3);

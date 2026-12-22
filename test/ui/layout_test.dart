@@ -25,7 +25,8 @@ void main() {
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         addTearDown(tester.platformDispatcher.clearAllTestValues);
         // One level for each grid shape.
-        for (final pack in levelPacks) {
+        final shapes = {for (final pack in levelPacks) pack.sizeLabel: pack};
+        for (final pack in shapes.values) {
           await AppHarness.start(
             tester,
             size: size,
@@ -41,6 +42,33 @@ void main() {
             closeTo(pack.cols / pack.rows, 0.01),
           );
           expect(find.byTooltip('Undo').hitTestable(), findsOneWidget);
+          await tester.pumpWidget(const SizedBox());
+        }
+      });
+
+      testWidgets('fits the start screen on a $name at ${scale}x text', (
+        tester,
+      ) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        for (final solved in [0, 47, 999, 1000]) {
+          await AppHarness.start(
+            tester,
+            size: size,
+            progress: solvedUpTo(solved),
+            buildInfo: dev,
+            play: false,
+          );
+          // Scroll far enough for the floating play button to appear.
+          await tester.drag(
+            find.byType(CustomScrollView),
+            const Offset(0, -1200),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            find.textContaining('Play level').hitTestable(),
+            findsOneWidget,
+          );
           await tester.pumpWidget(const SizedBox());
         }
       });
