@@ -6,6 +6,7 @@ import 'package:gradoku/src/data/settings.dart';
 import 'package:gradoku/src/state/game_controller.dart';
 import 'package:gradoku/src/state/progress_controller.dart';
 import 'package:gradoku/src/state/settings_controller.dart';
+import 'package:gradoku/src/state/sync_controller.dart';
 import 'package:gradoku/src/ui/game/game_screen.dart';
 import 'package:gradoku/src/ui/home/play_button.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,13 +21,17 @@ const desktop = Size(1440, 900);
 
 /// The running app plus the fakes behind it.
 class AppHarness {
-  new _(this.tester, this.progressStore, this.settingsStore);
+  new _(this.tester, this.progressStore, this.settingsStore, this.sync);
 
   final WidgetTester tester;
   final FakeProgressRepository progressStore;
   final FakeSettingsRepository settingsStore;
 
-  /// Starts the app and presses Play, unless [play] is false.
+  /// Null unless the app was started with accounts.
+  final SyncController? sync;
+
+  /// Starts the app and presses Play, unless [play] is false. Without
+  /// [accounts], syncing isn't available.
   static Future<AppHarness> start(
     WidgetTester tester, {
     Size size = phone,
@@ -34,19 +39,33 @@ class AppHarness {
     Settings settings = const Settings(),
     BuildInfo buildInfo = BuildInfo.current,
     bool play = true,
+    FakeAccounts? accounts,
+    FakeCloud? cloud,
   }) async {
     tester.view
       ..physicalSize = size
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    final progressStore = FakeProgressRepository(progress);
+    final controller = await ProgressController.load(progressStore);
+    final sync = accounts == null
+        ? null
+        : SyncController(
+            accounts: accounts,
+            cloud: cloud ?? FakeCloud(),
+            progress: controller,
+          );
+    if (sync != null) addTearDown(sync.dispose);
     final harness = AppHarness._(
       tester,
-      FakeProgressRepository(progress),
+      progressStore,
       FakeSettingsRepository(settings),
+      sync,
     );
     await tester.pumpWidget(
       GradokuApp(
-        progress: await ProgressController.load(harness.progressStore),
+        progress: controller,
+        sync: sync,
         settings: await SettingsController.load(harness.settingsStore),
         buildInfo: buildInfo,
       ),

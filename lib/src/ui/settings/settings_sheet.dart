@@ -1,20 +1,32 @@
 import 'package:gradoku/src/data/settings.dart';
 import 'package:gradoku/src/state/settings_controller.dart';
+import 'package:gradoku/src/state/sync_controller.dart';
+import 'package:gradoku/src/ui/settings/sync_section.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SettingsSheet extends StatelessWidget {
-  const new({required this.settings, required this.onResetProgress, super.key});
+  const new({
+    required this.settings,
+    required this.onResetProgress,
+    this.sync,
+    super.key,
+  });
 
   final SettingsController settings;
   final VoidCallback onResetProgress;
+
+  /// Null where syncing isn't available.
+  final SyncController? sync;
 
   Future<void> _confirmReset(BuildContext context) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: const Text('Reset progress?'),
-        content: const Text(
-          'This erases every solved level, star and best score. '
+        content: Text(
+          'This erases every solved level, star and best score'
+          '${sync?.account == null ? '' : ' on all your devices'}. '
           "It can't be undone.",
         ),
         actions: [
@@ -74,6 +86,7 @@ class SettingsSheet extends StatelessWidget {
             value: value.reduceMotion,
             change: (on) => value.copyWith(reduceMotion: on),
           ),
+          if (sync case final sync?) SyncSection(sync: sync),
           ListTile(
             title: const Text('Reset progress'),
             subtitle: const Text('Start again from level 1'),

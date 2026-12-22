@@ -16,6 +16,10 @@ Android won't install an older build over a newer one. To go back to an older br
 
 Merging a release pull request attaches an `.aab` file to the new release. Upload that one to the Play Console; the APK is for installing by hand. The listing text, images and form answers are in [docs/store](docs/store/README.md), and the privacy policy is [PRIVACY.md](PRIVACY.md).
 
+## Sync
+
+Players can sign in with Google to have the same progress on all their devices. It is optional, Android only for now, and off until a Firebase project is connected. See [firebase/README.md](firebase/README.md).
+
 ## Develop
 
 You need the Flutter version pinned in `pubspec.yaml`.

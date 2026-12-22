@@ -45,12 +45,32 @@ void main() {
       '{"currentLevel":1,"results":{"1":null}}',
     ]) {
       test('starts fresh when the saved data is $damaged', () async {
-        await prefs.setString('progress.v1', damaged);
+        await prefs.setString('progress.v2', damaged);
         final progress = await PrefsProgressRepository(prefs).load();
         expect(progress.currentLevel, 0);
         expect(progress.results, isEmpty);
       });
     }
+  });
+
+  test('progress from before syncing is carried over', () async {
+    await prefs.setString(
+      'progress.v1',
+      '{"currentLevel":2,"results":{"1":{"stars":3,"moves":7}}}',
+    );
+    final progress = await PrefsProgressRepository(prefs).load();
+    expect(progress.currentLevel, 2);
+    expect(progress.results[1], const LevelResult(stars: 3, moves: 7));
+    expect(progress.resets, 0);
+    expect(progress.owner, isNull);
+
+    // From then on, only the new copy counts.
+    await PrefsProgressRepository(prefs)
+        .save(const Progress(resets: 2, owner: 'ann'));
+    final saved = await PrefsProgressRepository(prefs).load();
+    expect(saved.results, isEmpty);
+    expect(saved.resets, 2);
+    expect(saved.owner, 'ann');
   });
 
   group('settings', () {

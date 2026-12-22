@@ -6,6 +6,7 @@ import 'package:gradoku/src/build_info.dart';
 import 'package:gradoku/src/domain/level_catalog.dart';
 import 'package:gradoku/src/state/game_controller.dart';
 import 'package:gradoku/src/state/settings_controller.dart';
+import 'package:gradoku/src/state/sync_controller.dart';
 import 'package:gradoku/src/ui/app_sheets.dart';
 import 'package:gradoku/src/ui/game/game_board.dart';
 import 'package:gradoku/src/ui/game/game_hud.dart';
@@ -22,12 +23,16 @@ class GameScreen extends StatefulWidget {
   const new({
     required this.game,
     required this.settings,
+    required this.sync,
     required this.buildInfo,
     super.key,
   });
 
   final GameController game;
   final SettingsController settings;
+
+  /// Null where syncing isn't available.
+  final SyncController? sync;
   final BuildInfo buildInfo;
 
   static const sidePanelBreakpoint = 900.0;
@@ -104,7 +109,12 @@ class _GameScreenState extends State<GameScreen> {
 
   void _showSettings() => unawaited(
     _cover(
-      () => showSettingsSheet(context, settings: widget.settings, game: _game),
+      () => showSettingsSheet(
+        context,
+        settings: widget.settings,
+        game: _game,
+        sync: widget.sync,
+      ),
     ),
   );
 

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Delete your Gradoku account</title>
+<style>
+  body { margin: 0; background: #0f0f12; color: #f3f1ec; font: 17px/1.55 system-ui, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 48px 20px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 16px; }
+  a { color: inherit; }
+  button { font: inherit; font-weight: 600; color: #0f0f12; background: #f3f1ec; border: 0; border-radius: 28px; padding: 14px 28px; margin: 12px 0; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  #status { min-height: 1.6em; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Delete your Gradoku account</h1>
+  <p>This erases your Gradoku account, including your email address, and the progress synced with it. It can't be undone.</p>
+  <p>Your Google account is not affected. Progress saved on your devices stays there until you reset it in the app or uninstall Gradoku.</p>
+  <button id="delete" disabled>Sign in with Google and delete</button>
+  <p id="status" role="status"></p>
+  <p>You can also do this in the app, under Settings → Delete account.</p>
+  <p><a href="https://github.com/jLemmings/Gradoku/blob/master/PRIVACY.md">Privacy policy</a></p>
+</main>
+<script type="module">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+  import { deleteUser, getAdditionalUserInfo, getAuth, GoogleAuthProvider, inMemoryPersistence, setPersistence, signInWithPopup } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+  import { deleteDoc, doc, getFirestore } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+
+  const button = document.getElementById('delete');
+  const status = document.getElementById('status');
+
+  // Firebase Hosting serves the settings of the project this is deployed to.
+  const app = initializeApp(await (await fetch('/__/firebase/init.json')).json());
+  const auth = getAuth(app);
+  await setPersistence(auth, inMemoryPersistence);
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  button.disabled = false;
+
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    status.textContent = '';
+    try {
+      const result = await signInWithPopup(auth, provider);
+      // Signing in creates an account if there was none, so remove that too.
+      const existed = !getAdditionalUserInfo(result).isNewUser;
+      status.textContent = 'Deleting…';
+      await deleteDoc(doc(getFirestore(app), 'players', result.user.uid));
+      await deleteUser(result.user);
+      status.textContent = existed
+        ? 'Your account and its synced progress have been deleted.'
+        : 'There was no Gradoku account for this Google account.';
+    } catch (error) {
+      console.error(error);
+      const cancelled = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(error.code);
+      status.textContent = cancelled ? '' : "That didn't work. Please try again.";
+      button.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

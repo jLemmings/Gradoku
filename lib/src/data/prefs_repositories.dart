@@ -7,14 +7,22 @@ import 'package:gradoku/src/data/settings_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class PrefsProgressRepository implements ProgressRepository {
-  new(this._prefs, {this.key = 'progress.v1'});
+  new(
+    this._prefs, {
+    this.key = 'progress.v2',
+    this.previousKey = 'progress.v1',
+  });
 
   final SharedPreferencesAsync _prefs;
   final String key;
 
+  /// Where versions without syncing saved. Read once, then left alone.
+  final String previousKey;
+
   @override
   Future<Progress> load() async {
-    final saved = await _prefs.getString(key);
+    final saved =
+        await _prefs.getString(key) ?? await _prefs.getString(previousKey);
     return _decode<Progress>(saved, Progress.fromJson) ?? const Progress();
   }
 

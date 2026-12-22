@@ -23,7 +23,8 @@ Everything to enter in the [Play Console](https://play.google.com/console).
 > • No timer and no move limit
 > • Earn up to three stars on every level, and replay any of them for a better score
 > • Optional tile numbers, for playing without relying on colour
-> • Works offline, with no ads and no account
+> • Works offline, with no ads
+> • No account needed. Sign in only if you want your progress on all your devices
 
 **Graphics**
 
@@ -44,9 +45,26 @@ Everything to enter in the [Play Console](https://play.google.com/console).
 | Ads               | No ads |
 | Content rating    | Category "Game". No to violence, sexual content, language, drugs, gambling, user interaction, location sharing and purchases |
 | Target audience   | 13 and over. Including younger children brings in the extra rules of the Families policy |
-| Data safety       | No user data collected or shared |
+| Data safety       | See below |
 | Advertising ID    | Not used |
 | Government, financial, health | None of these |
+
+### Data safety
+
+These answers are for versions with syncing. Until `releaseFirebase` is filled in, the app collects nothing and the answer is "No user data collected or shared".
+
+- **Collects user data:** yes. **Shares it:** no. Firebase processes it for us, which doesn't count as sharing.
+- **Encrypted in transit:** yes. **Users can ask for deletion:** yes.
+- **Account creation:** with Google (OAuth). **Deletion link:** `https://<release project id>.web.app/delete-account`
+
+| Data type | Required? | Purpose |
+| --- | --- | --- |
+| Personal info: Name | Optional | Account management |
+| Personal info: Email address | Optional | Account management |
+| Personal info: User IDs | Optional | Account management, app functionality |
+| App activity: Other actions (game progress) | Optional | App functionality |
+
+Check them against [what Firebase says it collects](https://firebase.google.com/docs/android/play-data-disclosure) before submitting.
 
 ## Making the images again
 

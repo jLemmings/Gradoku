@@ -89,6 +89,38 @@ void main() {
         await app.settle();
         if (size.width < 900) await app.openLevels();
       });
+
+      testWidgets('fits the sync dialogs on a $name at ${scale}x text', (
+        tester,
+      ) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        final app = await AppHarness.start(
+          tester,
+          size: size,
+          progress: solvedUpTo(1).copyWith(owner: 'bob'),
+          play: false,
+          accounts: FakeAccounts(),
+        );
+        await app.openMenu('Settings');
+        Future<void> tap(String text) async {
+          await tester.scrollUntilVisible(
+            find.text(text),
+            80,
+            scrollable: find.byType(Scrollable).last,
+          );
+          await tester.ensureVisible(find.text(text));
+          await tester.pump();
+          await tester.tap(find.text(text));
+          await app.settle();
+        }
+
+        await tap('Sync between devices');
+        await tester.tap(find.text('Add').hitTestable());
+        await app.settle();
+        await tap('Delete account');
+        expect(find.text('Delete').hitTestable(), findsOneWidget);
+      });
     }
   }
 }

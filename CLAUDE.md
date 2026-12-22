@@ -15,6 +15,7 @@ flutter test --coverage && dart run tool/check_coverage.dart 90
 flutter test integration_test -d <device>      # uses its own saved data
 flutter analyze
 dart format .
+(cd firebase && npm ci && npm test)            # security rules; needs Java 25
 ```
 
 Before finishing a change, `dart format .`, `flutter analyze` and `flutter test` must all be clean.
@@ -33,8 +34,10 @@ On failure CI uploads the differences as the `golden-failures` artifact.
 
 - `lib/src/domain/`: game rules, colour maths and level generation. Pure Dart: no Flutter imports.
 - `lib/src/data/`: saved data, repository interfaces and their `shared_preferences` implementations.
+- `lib/src/data/firebase/`: optional sign-in and syncing. The only place that imports Firebase packages.
 - `lib/src/state/`: `ChangeNotifier` controllers. No state-management package.
 - `lib/src/ui/`: widgets. They talk to controllers and never to repositories. The app opens on `home/home_screen.dart`, which opens `game/game_screen.dart` on top.
+- `firebase/`: security rules and their tests, the account deletion page, and [how to set up a project](firebase/README.md).
 - `test/helpers/`: `AppHarness` starts the whole app on fakes and presses Play unless told not to; `solutionFor` returns the swaps that solve a board.
 
 Import Material from `package:material_ui/material_ui.dart`, not `package:flutter/material.dart`.
@@ -46,7 +49,9 @@ Import Material from `package:material_ui/material_ui.dart`, not `package:flutte
 - **Anchor patterns must not be symmetric**, or a mirrored board looks solved when it isn't.
 - **A tile's identity is its solved position:** `board.tiles[position] == position` means it is home.
 - **Undo doesn't give the move back.** Otherwise players could test swaps for free.
-- **Changing the saved JSON** needs a new key (`progress.v2`) and a migration.
+- **Changing the saved JSON** needs a new key (now `progress.v2`) and a migration. Changing what is synced also affects `firestore.rules`, and older versions of the app still write the old format.
+- **The device's copy comes first.** The game never waits for syncing and works fully without an account. `Progress.merge` must never lose a solved level, except to a newer reset.
+- **Syncing is hidden** while `firebase_config.dart` holds null. Only public values belong there, never a service account key.
 - **`BuildInfo`'s constructor fields stay required.** With defaults, `dart fix` deletes the `--dart-define` lookups.
 - **The win countdown** needs `pump`, not `pumpAndSettle`, in tests. Settling runs it out and loads the next level.
 
