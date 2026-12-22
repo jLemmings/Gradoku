@@ -3,12 +3,19 @@ name: Release
 on:
   push:
     branches: [master]
+  # Builds an existing release again, e.g. if its builds failed.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release to build and attach files to, e.g. v0.1.0
+        required: true
 
 permissions:
   contents: read
 
 jobs:
   release-please:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -17,7 +24,6 @@ jobs:
     outputs:
       created: ${{ steps.release.outputs.release_created }}
       tag: ${{ steps.release.outputs.tag_name }}
-      version: ${{ steps.release.outputs.version }}
     steps:
       - uses: googleapis/release-please-action@v5
         id: release
@@ -25,36 +31,47 @@ jobs:
           # CI doesn't run on pull requests opened with the default token.
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
 
-  build-number:
+  resolve:
     needs: release-please
-    if: needs.release-please.outputs.created == 'true'
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.release-please.outputs.created == 'true') }}
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || needs.release-please.outputs.tag }}
     outputs:
+      tag: ${{ env.TAG }}
+      version: ${{ steps.read.outputs.version }}
       number: ${{ steps.read.outputs.number }}
     steps:
+      - name: Check that the release exists
+        run: gh release view "$TAG" --json tagName
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.release-please.outputs.tag }}
+          ref: ${{ env.TAG }}
       - id: read
         run: |
-          number=$(sed -nE 's/^version: .*\+([0-9]+)$/\1/p' pubspec.yaml)
-          echo "number=$number" >> "$GITHUB_OUTPUT"
+          sed -nE 's/^version: ([^+]+)\+([0-9]+)$/version=\1\nnumber=\2/p' pubspec.yaml >> "$GITHUB_OUTPUT"
 
+  # The conditions below are explicit because a skipped job, such as
+  # release-please on a manual run, would otherwise skip everything after it.
   build:
-    needs: [release-please, build-number]
+    needs: resolve
+    if: ${{ !cancelled() && needs.resolve.result == 'success' }}
     uses: ./.github/workflows/build.yml
     with:
       channel: release
-      name: gradoku-${{ needs.release-please.outputs.version }}
-      version: ${{ needs.release-please.outputs.version }}
-      build-number: ${{ needs.build-number.outputs.number }}
-      ref: ${{ needs.release-please.outputs.tag }}
+      name: gradoku-${{ needs.resolve.outputs.version }}
+      version: ${{ needs.resolve.outputs.version }}
+      build-number: ${{ needs.resolve.outputs.number }}
+      ref: ${{ needs.resolve.outputs.tag }}
     secrets: inherit
 
   upload:
-    needs: [release-please, build]
+    needs: [resolve, build]
     # One failed platform shouldn't hold back the others.
-    if: ${{ !cancelled() && needs.release-please.outputs.created == 'true' }}
+    if: ${{ !cancelled() && needs.resolve.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -67,4 +84,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ needs.release-please.outputs.tag }}
+          TAG: ${{ needs.resolve.outputs.tag }}

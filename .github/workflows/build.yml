@@ -1,6 +1,9 @@
 name: Build
 
-# Builds every platform. Called by ci.yml and release-please.yml.
+# Builds the app. Called by ci.yml and release-please.yml.
+#
+# Android is always built. To build others too, set the repository variable
+# EXTRA_PLATFORMS to any of: linux windows apple web
 on:
   workflow_call:
     inputs:
@@ -56,16 +59,13 @@ jobs:
         env:
           KEYSTORE: ${{ inputs.channel == 'release' && secrets.ANDROID_RELEASE_KEYSTORE_BASE64 || secrets.ANDROID_DEV_KEYSTORE_BASE64 }}
         run: |
-          if [ -n "$KEYSTORE" ]; then
-            base64 --decode <<< "$KEYSTORE" > "$RUNNER_TEMP/gradoku.jks"
-            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/gradoku.jks" >> "$GITHUB_ENV"
-          elif [ "$GRADOKU_CHANNEL" = release ]; then
-            # An app signed with a throwaway key could never be updated.
-            echo "::error::Add the ANDROID_RELEASE_* secrets, then re-run this job. See README.md."
+          if [ -z "$KEYSTORE" ]; then
+            # An app signed with a throwaway key can't be updated.
+            echo "::error::The Android signing secrets are missing. See README.md."
             exit 1
-          else
-            echo "::warning::No ANDROID_DEV_* secrets, so this APK is signed with a throwaway key. Uninstall the previous dev build before installing it."
           fi
+          base64 --decode <<< "$KEYSTORE" > "$RUNNER_TEMP/gradoku.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/gradoku.jks" >> "$GITHUB_ENV"
       - name: Build
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ inputs.channel == 'release' && secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD || secrets.ANDROID_DEV_KEYSTORE_PASSWORD }}
@@ -76,12 +76,26 @@ jobs:
           bash tool/ci/build.sh apk --android-project-arg "dev=$dev"
           mkdir dist
           mv build/app/outputs/flutter-apk/app-release.apk "dist/$GRADOKU_NAME.apk"
+      - name: Check that the APK has the right signature
+        env:
+          # SHA-256 fingerprints of the signing certificates. These are public.
+          EXPECTED: ${{ inputs.channel == 'release' && '4f056f2b52298658b399333e5e2e3714b1c0db8f48eb50ef1407f8b1fa31d27e' || '482cde4243cf5d945aab5c4663876dedb4ccc30195521f98236d9aa4223d6e28' }}
+        run: |
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          certs=$("$apksigner" verify --print-certs "dist/$GRADOKU_NAME.apk")
+          actual=$(sed -nE 's/.*certificate SHA-256 digest: ([0-9a-f]+).*/\1/p' <<< "$certs" | sort -u)
+          if [ "$actual" != "$EXPECTED" ]; then
+            echo "::error::Signed with the wrong key. Expected $EXPECTED, got $actual."
+            exit 1
+          fi
+          echo "Signed with the $([ "$GRADOKU_CHANNEL" = release ] && echo release || echo dev) key: $actual"
       - uses: actions/upload-artifact@v7
         with:
           name: android
           path: dist/
 
   linux:
+    if: contains(vars.EXTRA_PLATFORMS, 'linux')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -100,6 +114,7 @@ jobs:
           path: dist/
 
   windows:
+    if: contains(vars.EXTRA_PLATFORMS, 'windows')
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -130,6 +145,7 @@ jobs:
 
   # One job for both, because macOS runners are the expensive ones.
   apple:
+    if: contains(vars.EXTRA_PLATFORMS, 'apple')
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
@@ -149,6 +165,7 @@ jobs:
           path: dist/
 
   web:
+    if: contains(vars.EXTRA_PLATFORMS, 'web')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

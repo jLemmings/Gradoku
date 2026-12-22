@@ -8,7 +8,7 @@ Gradoku is a colour-sorting puzzle game built with Flutter. Each level is a grid
 | ----------- | ------------------------------------------------------------------------ |
 | Layout      | **A · Zen Canvas** (see [Layout](#layout); mockups in `docs/mockups/`)    |
 | Platforms   | Android, iOS, web, Windows, macOS, Linux                                 |
-| Dev builds  | Every push to a feature branch publishes an installable pre-release for Android, Windows, macOS (unsigned) and Linux. iOS and web are built in CI only, to check they compile, with nothing to install. See [§5](#dev-builds-on-every-feature-branch). |
+| Dev builds  | Every push to a feature branch publishes an installable pre-release. **Only Android is built for now.** Windows, macOS (unsigned) and Linux are ready and can be turned on with the repository variable `EXTRA_PLATFORMS`. iOS and web are built in CI only, to check they compile, with nothing to install. See [§5](#dev-builds-on-every-feature-branch). |
 | App ID      | `ch.joshuahemmings.gradoku` (`flutter create --org ch.joshuahemmings`)   |
 | Toolchain   | Flutter 3.50.3 (stable), Dart 3.14.3; pinned in `pubspec.yaml`           |
 | State       | Plain `ChangeNotifier` + `ListenableBuilder` (no extra state library)    |
@@ -152,7 +152,7 @@ Every push to a feature branch publishes a **GitHub pre-release** that you can i
 
 **Android signing**
 - Every dev APK is signed with one shared **dev keystore**, stored as GitHub secrets. Without it, each CI runner signs with its own debug key, and a new build can't install over an older one.
-- If the secrets are missing (e.g. a fork), the build falls back to the debug key and the workflow prints a warning.
+- The build fails if the secrets are missing or the APK's certificate isn't the expected one, so a throwaway key can never slip through.
 - `android/app/build.gradle.kts` reads a `-Pdev=true` Gradle property to turn on `applicationIdSuffix ".dev"` and the "Gradoku Dev" app name.
 
 **Cleanup:** `.github/workflows/dev-release-cleanup.yml` runs when a branch is deleted (the `delete` event) and runs `gh release delete dev-<slug> --cleanup-tag --yes`. Merged branches therefore don't leave dev releases behind.

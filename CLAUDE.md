@@ -56,10 +56,13 @@ Every change needs tests. CI fails below 90% line coverage or if a file in `lib/
 
 ## CI and releases
 
-- `ci.yml` runs on every push: checks and the integration test, then all builds. Feature branches also publish an installable pre-release tagged `dev-<branch>`.
-- `build.yml` builds every platform, for both `ci.yml` and `release-please.yml`.
+- `ci.yml` runs on every push: checks and the integration test, then the builds. Feature branches also publish an installable pre-release tagged `dev-<branch>`.
+- `build.yml` is shared by `ci.yml` and `release-please.yml`. It builds Android, plus any platforms listed in the repository variable `EXTRA_PLATFORMS` (`linux windows apple web`). Only Android is on for now.
+- APKs must be signed with the real dev or release key. `build.yml` checks the certificate fingerprint and fails otherwise.
+- To rebuild an existing release, run `release-please.yml` by hand with its tag. Re-running the whole workflow skips the build, because the release already exists.
+- Prefix variables in `build.yml` with `GRADOKU_`. Tools read generic names such as `CHANNEL`.
 - `dev-release-cleanup.yml` deletes a branch's pre-release along with the branch.
-- iOS and web are only compiled. macOS builds are unsigned.
+- When on, iOS and web are only compiled, and macOS builds are unsigned.
 - The Flutter version is set once, in `pubspec.yaml`. Renovate updates it.
 - Call scripts in workflows as `bash tool/ci/x.sh`. Files committed from Windows aren't executable.
 - Check workflow changes with [actionlint](https://github.com/rhysd/actionlint).

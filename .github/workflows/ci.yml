@@ -86,7 +86,8 @@ jobs:
 
   dev-release:
     needs: [plan, build]
-    if: needs.plan.outputs.dev == 'true'
+    # Platforms that are turned off are skipped, which must not skip this too.
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.plan.outputs.dev == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -105,20 +106,21 @@ jobs:
           merge-multiple: true
       - name: Write release notes
         run: |
-          cat > notes.md <<EOF
-          Test build of \`$BRANCH\` at $GITHUB_SHA, version $VERSION. [Build log]($RUN_URL)
-
-          Replaced on every push, and deleted with the branch.
-
-          | Device | File | How to install |
-          | --- | --- | --- |
-          | Android | \`$NAME.apk\` | Open it and allow installing from this source. Installs as **Gradoku Dev**, next to the released app. |
-          | Windows | \`$NAME-windows-x64.zip\` | Unzip and run \`gradoku.exe\`. If SmartScreen appears, choose More info, then Run anyway. |
-          | macOS | \`$NAME-macos.zip\` | Unzip, run \`xattr -dr com.apple.quarantine gradoku.app\` in Terminal, then open the app. |
-          | Linux | \`$NAME-linux-x64.tar.gz\` | Unpack and run \`./gradoku\`. Needs GTK 3. |
-
-          There is no iOS build yet, because Apple requires a paid developer account.
-          EOF
+          row() {
+            if [ -e "dist/$2" ]; then echo "| $1 | \`$2\` | $3 |"; fi
+          }
+          {
+            echo "Test build of \`$BRANCH\` at $GITHUB_SHA, version $VERSION. [Build log]($RUN_URL)"
+            echo
+            echo "Replaced on every push, and deleted with the branch."
+            echo
+            echo "| Device | File | How to install |"
+            echo "| --- | --- | --- |"
+            row Android "$NAME.apk" "Open it and allow installing from this source. Installs as **Gradoku Dev**, next to the released app."
+            row Windows "$NAME-windows-x64.zip" "Unzip and run \`gradoku.exe\`. If SmartScreen appears, choose More info, then Run anyway."
+            row macOS "$NAME-macos.zip" "Unzip, run \`xattr -dr com.apple.quarantine gradoku.app\` in Terminal, then open the app."
+            row Linux "$NAME-linux-x64.tar.gz" "Unpack and run \`./gradoku\`. Needs GTK 3."
+          } > notes.md
       - name: Replace the branch's dev release
         run: |
           # The branch may have been deleted while this was building.

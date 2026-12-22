@@ -8,7 +8,7 @@ Runs on Android, Windows, macOS, Linux, iOS and the web.
 
 ## Install a test build
 
-Every feature branch has its own pre-release on the repository's Releases page, named `Dev · <branch> · <commit>`. It has files for Android, Windows, macOS and Linux, with install steps for each. It is replaced on every push and deleted with the branch.
+Every feature branch has its own pre-release on the repository's Releases page, named `Dev · <branch> · <commit>`. For now it has an Android APK only, with install steps. It is replaced on every push and deleted with the branch.
 
 Android won't install an older build over a newer one. To go back to an older branch, uninstall Gradoku Dev first.
 
@@ -47,8 +47,24 @@ flutter analyze
 
    **Back up the release keystore and its password.** If they are lost, installed apps can't be updated any more.
 
-Without the dev secrets, dev APKs still build, but each is signed with a different key, so the previous one has to be uninstalled first. Without the release secrets, a release has no APK.
+The build fails if the secrets are missing or an APK is signed with any other key. If you ever replace a key, update its SHA-256 fingerprint in `build.yml` too.
+
+## Build for more platforms
+
+CI builds only Android for now. To add others, set the repository variable `EXTRA_PLATFORMS` to any of `linux windows apple web`:
+
+```sh
+gh variable set EXTRA_PLATFORMS --body "linux windows"
+```
+
+`apple` covers macOS and iOS, and can wait a long time for a free macOS runner.
 
 ## Release
 
-Merge the pull request that release-please keeps open. It sets the version, updates `CHANGELOG.md`, creates the GitHub release and attaches the builds. The version comes from the commit messages, which follow [Conventional Commits](https://www.conventionalcommits.org).
+Merge the pull request that release-please keeps open. It sets the version, updates `CHANGELOG.md`, creates the GitHub release and attaches the APK. The version comes from the commit messages, which follow [Conventional Commits](https://www.conventionalcommits.org).
+
+If a release is missing its files, build it again:
+
+```sh
+gh workflow run release-please.yml -f tag=v0.1.0
+```
