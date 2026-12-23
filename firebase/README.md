@@ -2,7 +2,7 @@
 
 Signing in is optional and syncs progress between devices. Firebase Authentication handles the accounts, and Cloud Firestore holds one document per player. There is no server code.
 
-Until a project is filled in, syncing is off and the app doesn't show it. Only Android is supported so far.
+Development builds use the project `gradokue-dev` and releases use `gradoku-8c1e5`. Only Android is supported so far.
 
 | File | Purpose |
 | --- | --- |
