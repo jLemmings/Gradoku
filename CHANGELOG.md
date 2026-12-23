@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/jLemmings/Gradoku/compare/v0.3.0...v0.4.0) (2026-12-23)
+
+
+### Features
+
+* connect development builds to Firebase ([80cfbf6](https://github.com/jLemmings/Gradoku/commit/80cfbf645074b16c840aaa69e193282288c2b3a1))
+
 ## [0.3.0](https://github.com/jLemmings/Gradoku/compare/v0.2.0...v0.3.0) (2026-12-23)
 
 
