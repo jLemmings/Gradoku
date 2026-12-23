@@ -174,7 +174,7 @@ Every push to a branch, `master` included, publishes a **GitHub pre-release** th
 ### `.github/workflows/release-please.yml`
 - `googleapis/release-please-action`, `release-type: dart`. It bumps the `pubspec.yaml` version and writes `CHANGELOG.md`.
 - Config files: `release-please-config.json` and `.release-please-manifest.json`.
-- When a release is created, jobs build the same installable files as the dev builds, without the `.dev` suffix, and upload them to the GitHub release. The release APK is signed with a separate **release keystore**. macOS stays unsigned. iOS and web are only compiled.
+- When a release is created, a job builds the `.aab` for Google Play, without the `.dev` suffix and signed with a separate **release keystore**. It stays an artifact of the workflow run: the released app is only published on Google Play, never on GitHub.
 - Commit messages must follow **Conventional Commits**.
 
 ### `renovate.json`

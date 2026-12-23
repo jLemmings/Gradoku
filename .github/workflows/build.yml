@@ -72,28 +72,29 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ inputs.channel == 'release' && secrets.ANDROID_RELEASE_KEY_ALIAS || secrets.ANDROID_DEV_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ inputs.channel == 'release' && secrets.ANDROID_RELEASE_KEY_PASSWORD || secrets.ANDROID_DEV_KEY_PASSWORD }}
         run: |
-          dev=$([ "$GRADOKU_CHANNEL" = dev ] && echo true || echo false)
-          bash tool/ci/build.sh apk --android-project-arg "dev=$dev"
           mkdir dist
-          mv build/app/outputs/flutter-apk/app-release.apk "dist/$GRADOKU_NAME.apk"
-          # Google Play only takes app bundles.
           if [ "$GRADOKU_CHANNEL" = release ]; then
+            # Only Google Play gets the released app, and it only takes bundles.
             bash tool/ci/build.sh appbundle
             mv build/app/outputs/bundle/release/app-release.aab "dist/$GRADOKU_NAME.aab"
+          else
+            dev=$([ "$GRADOKU_CHANNEL" = dev ] && echo true || echo false)
+            bash tool/ci/build.sh apk --android-project-arg "dev=$dev"
+            mv build/app/outputs/flutter-apk/app-release.apk "dist/$GRADOKU_NAME.apk"
           fi
-      - name: Check that the files have the right signature
+      - name: Check that the file has the right signature
         env:
           # SHA-256 fingerprints of the signing certificates. These are public.
           EXPECTED: ${{ inputs.channel == 'release' && '4f056f2b52298658b399333e5e2e3714b1c0db8f48eb50ef1407f8b1fa31d27e' || '482cde4243cf5d945aab5c4663876dedb4ccc30195521f98236d9aa4223d6e28' }}
         run: |
-          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          certs=$("$apksigner" verify --print-certs "dist/$GRADOKU_NAME.apk")
-          actual=$(sed -nE 's/.*certificate SHA-256 digest: ([0-9a-f]+).*/\1/p' <<< "$certs" | sort -u)
           if [ "$GRADOKU_CHANNEL" = release ]; then
             # apksigner can't read bundles. keytool prints AB:CD:... instead.
             certs=$(keytool -printcert -jarfile "dist/$GRADOKU_NAME.aab")
-            bundle=$(sed -nE 's/.*SHA256: ([0-9A-F:]+).*/\1/p' <<< "$certs" | tr -d : | tr '[:upper:]' '[:lower:]' | sort -u)
-            [ "$bundle" = "$actual" ] || actual="$actual (APK) and $bundle (bundle)"
+            actual=$(sed -nE 's/.*SHA256: ([0-9A-F:]+).*/\1/p' <<< "$certs" | tr -d : | tr '[:upper:]' '[:lower:]' | sort -u)
+          else
+            apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+            certs=$("$apksigner" verify --print-certs "dist/$GRADOKU_NAME.apk")
+            actual=$(sed -nE 's/.*certificate SHA-256 digest: ([0-9a-f]+).*/\1/p' <<< "$certs" | sort -u)
           fi
           if [ "$actual" != "$EXPECTED" ]; then
             echo "::error::Signed with the wrong key. Expected $EXPECTED, got $actual."
@@ -103,13 +104,7 @@ jobs:
       # Without an archive, an artifact can hold only one file.
       - uses: actions/upload-artifact@v7
         with:
-          path: dist/*.apk
-          archive: false
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v7
-        if: inputs.channel == 'release'
-        with:
-          path: dist/*.aab
+          path: dist/*
           archive: false
           if-no-files-found: error
 

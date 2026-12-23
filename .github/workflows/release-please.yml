@@ -3,11 +3,11 @@ name: Release
 on:
   push:
     branches: [master]
-  # Builds an existing release again, e.g. if its builds failed.
+  # Builds an existing release again, e.g. if its build failed or expired.
   workflow_dispatch:
     inputs:
       tag:
-        description: Release to build and attach files to, e.g. v0.1.0
+        description: Release to build, e.g. v0.1.0
         required: true
 
 permissions:
@@ -54,8 +54,11 @@ jobs:
         run: |
           sed -nE 's/^version: ([^+]+)\+([0-9]+)$/version=\1\nnumber=\2/p' pubspec.yaml >> "$GITHUB_OUTPUT"
 
-  # The conditions below are explicit because a skipped job, such as
-  # release-please on a manual run, would otherwise skip everything after it.
+  # The files stay in this run and are not attached to the GitHub release:
+  # the released app is only published on Google Play.
+  #
+  # The condition is explicit because a skipped job, such as release-please on
+  # a manual run, would otherwise skip everything after it.
   build:
     needs: resolve
     if: ${{ !cancelled() && needs.resolve.result == 'success' }}
@@ -67,22 +70,3 @@ jobs:
       build-number: ${{ needs.resolve.outputs.number }}
       ref: ${{ needs.resolve.outputs.tag }}
     secrets: inherit
-
-  upload:
-    needs: [resolve, build]
-    # One failed platform shouldn't hold back the others.
-    if: ${{ !cancelled() && needs.resolve.result == 'success' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          path: dist
-          merge-multiple: true
-          skip-decompress: true
-      - run: gh release upload "$TAG" dist/* --clobber
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ needs.resolve.outputs.tag }}
