@@ -14,7 +14,7 @@ Android won't install an older build over a newer one. To go back to an older br
 
 ## Publish on Google Play
 
-The released app is only published on Google Play, never on GitHub. Merging a release pull request builds its `.aab` file. Open the newest [Release run](https://github.com/jLemmings/Gradoku/actions/workflows/release-please.yml) that has one under Artifacts, download it and upload it to the Play Console. GitHub deletes it after 90 days; to build it again, choose **Run workflow** there and enter the version's tag. The listing text, images and form answers are in [docs/store](docs/store/README.md), and the privacy policy is [PRIVACY.md](PRIVACY.md).
+Merging a release pull request builds the app and uploads it to Google Play, to internal testing unless the repository variable `PLAY_TRACK` says otherwise. This has to be [set up once](docs/store/README.md#automatic-publishing). The released app is never published on GitHub, but its `.aab` stays under Artifacts in the [Release run](https://github.com/jLemmings/Gradoku/actions/workflows/release-please.yml) for 90 days. To build and publish a release again, choose **Run workflow** there and enter its tag. The listing text, images and form answers are in [docs/store](docs/store/README.md), and the privacy policy is [PRIVACY.md](PRIVACY.md).
 
 ## Sync
 

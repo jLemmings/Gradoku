@@ -51,11 +51,11 @@ Everything to enter in the [Play Console](https://play.google.com/console).
 
 ### Data safety
 
-These answers are for versions with syncing. Until `releaseFirebase` is filled in, the app collects nothing and the answer is "No user data collected or shared".
+These answers are for 0.3.0 and later, which have syncing.
 
 - **Collects user data:** yes. **Shares it:** no. Firebase processes it for us, which doesn't count as sharing.
 - **Encrypted in transit:** yes. **Users can ask for deletion:** yes.
-- **Account creation:** with Google (OAuth). **Deletion link:** `https://<release project id>.web.app/delete-account`
+- **Account creation:** with Google (OAuth). **Deletion link:** `https://gradoku-8c1e5.web.app/delete-account`
 
 | Data type | Required? | Purpose |
 | --- | --- | --- |
@@ -65,6 +65,41 @@ These answers are for versions with syncing. Until `releaseFirebase` is filled i
 | App activity: Other actions (game progress) | Optional | App functionality |
 
 Check them against [what Firebase says it collects](https://firebase.google.com/docs/android/play-data-disclosure) before submitting.
+
+## Automatic publishing
+
+Merging a release pull request uploads the new version to Google Play. GitHub signs in through Google's workload identity federation, which only accepts this repository's `master` branch, so there is no key that could leak.
+
+Set it up once:
+
+1. **Upload the first `.aab` by hand** in the Play Console. Google requires this before it accepts uploads from anywhere else.
+2. **Create the access.** Open [Cloud Shell](https://shell.cloud.google.com/?project=gradoku-8c1e5) with the account that owns the Firebase project and paste:
+
+   ```sh
+   project=gradoku-8c1e5
+   gcloud config set project $project
+   number=$(gcloud projects describe $project --format='value(projectNumber)')
+   gcloud services enable androidpublisher.googleapis.com iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com
+   gcloud iam service-accounts create play-publisher --display-name="Publishes Gradoku to Google Play"
+   gcloud iam workload-identity-pools create github --location=global --display-name="GitHub Actions"
+   # The numbers are the ids of the repository and its owner. Names could be taken over.
+   gcloud iam workload-identity-pools providers create-oidc gradoku --location=global \
+     --workload-identity-pool=github \
+     --issuer-uri=https://token.actions.githubusercontent.com \
+     --attribute-mapping="google.subject=assertion.sub,attribute.repository_id=assertion.repository_id" \
+     --attribute-condition="assertion.repository_id == '1507511784' && assertion.repository_owner_id == '11320859' && assertion.ref == 'refs/heads/master'"
+   sleep 15
+   gcloud iam service-accounts add-iam-policy-binding play-publisher@$project.iam.gserviceaccount.com \
+     --role=roles/iam.workloadIdentityUser \
+     --member="principalSet://iam.googleapis.com/projects/$number/locations/global/workloadIdentityPools/github/attribute.repository_id/1507511784"
+   echo "PLAY_IDENTITY_PROVIDER = projects/$number/locations/global/workloadIdentityPools/github/providers/gradoku"
+   echo "PLAY_SERVICE_ACCOUNT = play-publisher@$project.iam.gserviceaccount.com"
+   ```
+
+3. **Let it publish.** In the Play Console under **Users and permissions**, invite `play-publisher@gradoku-8c1e5.iam.gserviceaccount.com`. Give it access to Gradoku only, with the permissions to view app information and to release to testing tracks. Releasing to production is a separate permission; add it when `PLAY_TRACK` becomes `production`.
+4. **Tell GitHub.** Add the two values that the commands print as [repository variables](https://github.com/jLemmings/Gradoku/settings/variables/actions). They aren't secret.
+
+The variable `PLAY_TRACK` chooses where releases go: `internal` (the default), `alpha` for closed testing, `beta` for open testing, or `production`. Until the app has been published once, Google only takes drafts. The workflow then uploads a draft, which has to be rolled out in the Play Console.
 
 ## Making the images again
 

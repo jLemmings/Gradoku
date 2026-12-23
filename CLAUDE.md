@@ -63,9 +63,9 @@ Every change needs tests. CI fails below 90% line coverage or if a file in `lib/
 
 - `ci.yml` runs on every push: checks and the integration test, then the builds. Every branch except Renovate's and release-please's also publishes a pre-release tagged `dev-<branch>`. Each push adds its APK there and keeps the earlier ones.
 - `build.yml` is shared by `ci.yml` and `release-please.yml`. It builds Android, plus any platforms listed in the repository variable `EXTRA_PLATFORMS` (`linux windows apple web`). Only Android is on for now.
-- **The released app is never published on GitHub**, only on Google Play. Releases build just an `.aab`, which stays an artifact of the Release run. GitHub releases hold the changelog; only dev pre-releases have files. The Play listing is in `docs/store/`; keep it and `PRIVACY.md` true when features, permissions or stored data change.
+- **The released app is never published on GitHub**, only on Google Play. Releases build just an `.aab`, which stays an artifact of the Release run and which `tool/ci/publish_play.sh` uploads to the track in the variable `PLAY_TRACK` (default `internal`). Google trusts the workflow on `master` directly, so there is no key; renaming that branch or moving the repository to another owner breaks it. GitHub releases hold the changelog; only dev pre-releases have files. The Play listing is in `docs/store/`; keep it and `PRIVACY.md` true when features, permissions or stored data change.
 - APKs and bundles must be signed with the real dev or release key. `build.yml` checks the certificate fingerprint and fails otherwise.
-- To rebuild an existing release, run `release-please.yml` by hand with its tag. Re-running the whole workflow skips the build, because the release already exists.
+- To build and publish an existing release, run `release-please.yml` by hand with its tag. Re-running the whole workflow skips the build, because the release already exists.
 - Upload build outputs with `archive: false` and download them with `skip-decompress: true`, so nobody gets an APK inside a zip.
 - Prefix variables in `build.yml` with `GRADOKU_`. Tools read generic names such as `CHANNEL`.
 - `dev-release-cleanup.yml` deletes a branch's pre-release along with the branch.
