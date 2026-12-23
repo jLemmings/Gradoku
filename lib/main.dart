@@ -1,5 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:gradoku/app.dart';
+import 'package:gradoku/src/build_info.dart';
+import 'package:gradoku/src/data/firebase/connect_sync.dart';
+import 'package:gradoku/src/data/firebase/firebase_config.dart';
 import 'package:gradoku/src/data/prefs_repositories.dart';
 import 'package:gradoku/src/state/progress_controller.dart';
 import 'package:gradoku/src/state/settings_controller.dart';
@@ -12,5 +15,9 @@ Future<void> main() async {
     ProgressController.load(PrefsProgressRepository(prefs)),
     SettingsController.load(PrefsSettingsRepository(prefs)),
   ).wait;
-  runApp(GradokuApp(progress: progress, settings: settings));
+  final sync = await connectSync(
+    progress,
+    firebaseConfigFor(BuildInfo.current),
+  );
+  runApp(GradokuApp(progress: progress, settings: settings, sync: sync));
 }

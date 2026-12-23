@@ -1,12 +1,17 @@
 import 'package:gradoku/src/build_info.dart';
 import 'package:gradoku/src/ui/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// How to play, and which build this is.
 class AboutSheet extends StatelessWidget {
   const new({required this.info, super.key});
 
   final BuildInfo info;
+
+  static final Uri privacyPolicy = Uri.parse(
+    'https://github.com/jLemmings/Gradoku/blob/master/PRIVACY.md',
+  );
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
@@ -32,6 +37,11 @@ class AboutSheet extends StatelessWidget {
           _fact('Commit', info.commit),
         ],
         const SizedBox(height: 8),
+        TextButton(
+          onPressed: () =>
+              launchUrl(privacyPolicy, mode: LaunchMode.externalApplication),
+          child: const Text('Privacy policy'),
+        ),
         TextButton(
           onPressed: () => showLicensePage(
             context: context,

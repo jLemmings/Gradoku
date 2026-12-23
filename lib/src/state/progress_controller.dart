@@ -17,6 +17,9 @@ class ProgressController extends ChangeNotifier {
   final ProgressRepository _repository;
   Progress _progress;
 
+  /// Everything that is saved, for syncing.
+  Progress get value => _progress;
+
   /// The level played last, or the one after it if that was solved.
   int get currentLevel {
     final saved = _progress.currentLevel.clamp(0, levelCount - 1);
@@ -51,27 +54,30 @@ class ProgressController extends ChangeNotifier {
 
   void setCurrentLevel(int index) {
     if (index == _progress.currentLevel) return;
-    _update(Progress(currentLevel: index, results: _progress.results));
+    _update(_progress.copyWith(currentLevel: index));
   }
 
   /// Saves a solved level, keeping the best result, and moves on to the next.
   void recordSolved(int index, {required int moves, required int stars}) {
-    final previous = resultOf(index);
-    final best = previous == null
-        ? LevelResult(stars: stars, moves: moves)
-        : LevelResult(
-            stars: math.max(stars, previous.stars),
-            moves: math.min(moves, previous.moves),
-          );
+    final best = LevelResult(stars: stars, moves: moves).best(resultOf(index));
     _update(
-      Progress(
+      _progress.copyWith(
         currentLevel: math.min(index + 1, levelCount - 1),
         results: {..._progress.results, index: best},
       ),
     );
   }
 
-  void reset() => _update(const Progress());
+  /// Erases everything: on this device only, or [everywhere] if the player is
+  /// signed in.
+  void reset({bool everywhere = false}) => _update(
+    everywhere
+        ? Progress(resets: _progress.resets + 1, owner: _progress.owner)
+        : const Progress(),
+  );
+
+  /// Takes over progress that was synced.
+  void replace(Progress progress) => _update(progress);
 
   void _update(Progress progress) {
     _progress = progress;

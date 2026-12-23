@@ -7,6 +7,7 @@ import 'package:gradoku/src/domain/level_catalog.dart';
 import 'package:gradoku/src/state/game_controller.dart';
 import 'package:gradoku/src/state/progress_controller.dart';
 import 'package:gradoku/src/state/settings_controller.dart';
+import 'package:gradoku/src/state/sync_controller.dart';
 import 'package:gradoku/src/ui/app_sheets.dart';
 import 'package:gradoku/src/ui/game/game_screen.dart';
 import 'package:gradoku/src/ui/home/home_intro.dart';
@@ -22,12 +23,16 @@ class HomeScreen extends StatefulWidget {
   const new({
     required this.game,
     required this.settings,
+    required this.sync,
     required this.buildInfo,
     super.key,
   });
 
   final GameController game;
   final SettingsController settings;
+
+  /// Null where syncing isn't available.
+  final SyncController? sync;
   final BuildInfo buildInfo;
 
   @override
@@ -82,6 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (context) => GameScreen(
           game: _game,
           settings: widget.settings,
+          sync: widget.sync,
           buildInfo: widget.buildInfo,
         ),
       ),
@@ -115,6 +121,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   context,
                   settings: widget.settings,
                   game: _game,
+                  sync: widget.sync,
                 ),
               ),
               onAbout: () =>

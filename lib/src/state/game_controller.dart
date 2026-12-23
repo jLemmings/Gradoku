@@ -12,6 +12,7 @@ enum MoveResult { ignored, selected, deselected, swapped, solved }
 class GameController extends ChangeNotifier {
   new(this.progress) : _level = Level.at(progress.currentLevel) {
     _board = _level.start;
+    progress.addListener(_leaveLockedLevel);
   }
 
   final ProgressController progress;
@@ -35,6 +36,17 @@ class GameController extends ChangeNotifier {
 
   /// Stars for the current move count.
   int get stars => starsFor(moves: _moves, perfect: _level.perfectMoves);
+
+  @override
+  void dispose() {
+    progress.removeListener(_leaveLockedLevel);
+    super.dispose();
+  }
+
+  /// Another device may have reset the progress while this level was open.
+  void _leaveLockedLevel() {
+    if (!progress.isUnlocked(_level.index)) loadLevel(progress.currentLevel);
+  }
 
   void loadLevel(int index) {
     _level = Level.at(index);
