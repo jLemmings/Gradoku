@@ -25,7 +25,8 @@ const FirebaseConfig releaseFirebase = FirebaseConfig(
     messagingSenderId: '310777724395',
     projectId: 'gradoku-8c1e5',
   ),
-  googleClientId: '310777724395-abgl06phtdal3je6hcugq1sf8428hkke'
+  googleClientId:
+      '310777724395-abgl06phtdal3je6hcugq1sf8428hkke'
       '.apps.googleusercontent.com',
 );
 
