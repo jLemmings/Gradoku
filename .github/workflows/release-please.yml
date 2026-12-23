@@ -78,7 +78,7 @@ jobs:
     if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Two releases at once would cancel each other's changes.
+    # Two changes at once would cancel each other. store-listing.yml uses this too.
     concurrency:
       group: google-play
       cancel-in-progress: false
@@ -88,11 +88,6 @@ jobs:
     env:
       VERSION: ${{ needs.resolve.outputs.version }}
     steps:
-      - name: Check the setup
-        if: vars.PLAY_IDENTITY_PROVIDER == '' || vars.PLAY_SERVICE_ACCOUNT == ''
-        run: |
-          echo "::error::Publishing to Google Play is not set up yet. See docs/store/README.md. The .aab is under Artifacts."
-          exit 1
       # Not the release's tag, so that older releases use the current script.
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -100,16 +95,13 @@ jobs:
           name: gradoku-${{ env.VERSION }}.aab
           path: dist
           skip-decompress: true
-      - id: auth
-        uses: google-github-actions/auth@v3
+      - id: play
+        uses: ./.github/actions/play-login
         with:
-          workload_identity_provider: ${{ vars.PLAY_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
-          token_format: access_token
-          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
-          create_credentials_file: false
+          identity-provider: ${{ vars.PLAY_IDENTITY_PROVIDER }}
+          service-account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
       - name: Publish
         env:
-          PLAY_TOKEN: ${{ steps.auth.outputs.access_token }}
+          PLAY_TOKEN: ${{ steps.play.outputs.token }}
           TRACK: ${{ vars.PLAY_TRACK || 'internal' }}
         run: bash tool/ci/publish_play.sh "dist/gradoku-$VERSION.aab" "$TRACK" "$VERSION"

@@ -1,0 +1,11 @@
+Every level is a smooth color gradient that has been cut into tiles and mixed up. Swap the tiles until each color blends into the next.
+
+It starts with 16 tiles. By the end you are sorting 252 of them, in shades that are very hard to tell apart.
+
+• 1000 levels that get larger and subtler as you go
+• Tap two tiles to swap them, or drag one onto another
+• No timer and no move limit
+• Earn up to three stars on every level, and replay any of them for a better score
+• Optional tile numbers, for playing without relying on color
+• Works offline, with no ads
+• No account needed. Sign in only if you want your progress on all your devices

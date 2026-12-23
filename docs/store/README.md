@@ -4,35 +4,19 @@ Everything to enter in the [Play Console](https://play.google.com/console).
 
 ## Main store listing
 
-**App name** (at most 30 characters)
+The texts and images are in [`listing/`](listing), one folder per language. Change them there, not in the Play Console: pushing a change to `master` runs [`store-listing.yml`](../../.github/workflows/store-listing.yml), which replaces the whole listing on Google Play. It needs the setup under [Automatic publishing](#automatic-publishing), and can also be started by hand with **Run workflow**.
 
-> Gradoku
+| File | Field |
+| --- | --- |
+| `title.txt` | App name, at most 30 characters |
+| `short-description.txt` | Short description, at most 80 characters |
+| `full-description.txt` | Full description, at most 4000 characters |
+| `icon.png`, `feature-graphic.png` | App icon and feature graphic |
+| `phone/`, `tablet-7/`, `tablet-10/` | Screenshots, in the order of their names |
 
-**Short description** (at most 80 characters)
+`test/store_listing_test.dart` checks Google's limits. Google has no way to upload screenshots for Chromebooks and PCs automatically. They are optional; the ones in `tablet-10/` fit there too.
 
-> Swap the tiles until the colours flow. A calm puzzle with 1000 levels.
-
-**Full description**
-
-> Every level is a smooth colour gradient that has been cut into tiles and mixed up. Swap the tiles until each colour blends into the next.
->
-> It starts with 16 tiles. By the end you are sorting 252 of them, in shades that are very hard to tell apart.
->
-> • 1000 levels that get larger and subtler as you go
-> • Tap two tiles to swap them, or drag one onto another
-> • No timer and no move limit
-> • Earn up to three stars on every level, and replay any of them for a better score
-> • Optional tile numbers, for playing without relying on colour
-> • Works offline, with no ads
-> • No account needed. Sign in only if you want your progress on all your devices
-
-**Graphics**
-
-| Field             | File |
-| ----------------- | ---- |
-| App icon          | `icon.png` |
-| Feature graphic   | `feature-graphic.png` |
-| Phone screenshots | `phone-1-start.png` to `phone-5-large.png`, in that order |
+These have to be set in the Play Console:
 
 **Category:** Game, Puzzle
 
@@ -68,7 +52,7 @@ Check them against [what Firebase says it collects](https://firebase.google.com/
 
 ## Automatic publishing
 
-Merging a release pull request uploads the new version to Google Play. GitHub signs in through Google's workload identity federation, which only accepts this repository's `master` branch, so there is no key that could leak.
+Merging a release pull request uploads the new version to Google Play, and changing `listing/` updates the store listing. GitHub signs in through Google's workload identity federation, which only accepts this repository's `master` branch, so there is no key that could leak.
 
 Set it up once:
 
@@ -96,7 +80,7 @@ Set it up once:
    echo "PLAY_SERVICE_ACCOUNT = play-publisher@$project.iam.gserviceaccount.com"
    ```
 
-3. **Let it publish.** In the Play Console under **Users and permissions**, invite `play-publisher@gradoku-8c1e5.iam.gserviceaccount.com`. Give it access to Gradoku only, with the permissions to view app information and to release to testing tracks. Releasing to production is a separate permission; add it when `PLAY_TRACK` becomes `production`.
+3. **Let it publish.** In the Play Console under **Users and permissions**, invite `play-publisher@gradoku-8c1e5.iam.gserviceaccount.com`. Give it access to Gradoku only, with the permissions to view app information, to release to testing tracks and to manage the store presence. Releasing to production is a separate permission; add it when `PLAY_TRACK` becomes `production`.
 4. **Tell GitHub.** Add the two values that the commands print as [repository variables](https://github.com/jLemmings/Gradoku/settings/variables/actions). They aren't secret.
 
 The variable `PLAY_TRACK` chooses where releases go: `internal` (the default), `alpha` for closed testing, `beta` for open testing, or `production`. Until the app has been published once, Google only takes drafts. The workflow then uploads a draft, which has to be rolled out in the Play Console.
@@ -109,4 +93,4 @@ They are drawn from the real app. On Linux:
 flutter test tool/store_images_test.dart --update-goldens
 ```
 
-Play rejects transparency in these images, so remove the alpha channel afterwards, for example with ImageMagick: `mogrify -alpha off docs/store/phone-*.png docs/store/feature-graphic.png`. The icon is `web/icons/Icon-maskable-512.png` with an alpha channel.
+Play rejects transparency in these images, so remove the alpha channel afterwards, for example with ImageMagick: `mogrify -alpha off docs/store/listing/en-US/{feature-graphic,*/*}.png`. The icon is `web/icons/Icon-maskable-512.png` with an alpha channel.

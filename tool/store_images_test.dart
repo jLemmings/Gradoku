@@ -24,57 +24,63 @@ void main() {
     await tester.pump();
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../docs/store/$name.png'),
+      matchesGoldenFile('../docs/store/listing/en-US/$name.png'),
     );
     debugDisableShadows = true;
   }
 
-  Future<AppHarness> start(
-    WidgetTester tester, {
-    int solved = 0,
-    bool play = true,
-  }) async {
-    final app = await AppHarness.start(
-      tester,
-      size: const Size(432, 768),
-      progress: solvedUpTo(solved),
-      play: play,
-    );
-    // 1080 × 1920 once saved.
-    tester.view
-      ..physicalSize = const Size(1080, 1920)
-      ..devicePixelRatio = 2.5;
-    await app.settle();
-    return app;
+  // Google wants 9:16 or 16:9, with at least 1080 pixels on tablets.
+  for (final (folder, size, pixelRatio) in const [
+    ('phone', Size(432, 768), 2.5),
+    ('tablet-7', Size(630, 1120), 2.0),
+    ('tablet-10', Size(1280, 720), 2.0),
+  ]) {
+    Future<AppHarness> start(
+      WidgetTester tester, {
+      int solved = 0,
+      bool play = true,
+    }) async {
+      final app = await AppHarness.start(
+        tester,
+        size: size,
+        progress: solvedUpTo(solved),
+        play: play,
+      );
+      tester.view
+        ..physicalSize = size * pixelRatio
+        ..devicePixelRatio = pixelRatio;
+      await app.settle();
+      return app;
+    }
+
+    testWidgets('$folder 1: start screen', (tester) async {
+      await start(tester, play: false);
+      await save(tester, '$folder/1-start');
+    });
+
+    testWidgets('$folder 2: playing', (tester) async {
+      final app = await start(tester, solved: 11);
+      await app.tapTile(7);
+      await save(tester, '$folder/2-play');
+    });
+
+    testWidgets('$folder 3: solved', (tester) async {
+      final app = await start(tester, solved: 22);
+      await app.solve();
+      await tester.pump(const Duration(milliseconds: 1300));
+      await save(tester, '$folder/3-solved');
+    });
+
+    testWidgets('$folder 4: levels', (tester) async {
+      await start(tester, solved: 47, play: false);
+      await save(tester, '$folder/4-levels');
+    });
+
+    testWidgets('$folder 5: a large level', (tester) async {
+      await start(tester, solved: 400);
+      await save(tester, '$folder/5-large');
+    });
   }
-
-  testWidgets('1: start screen', (tester) async {
-    await start(tester, play: false);
-    await save(tester, 'phone-1-start');
-  });
-
-  testWidgets('2: playing', (tester) async {
-    final app = await start(tester, solved: 11);
-    await app.tapTile(7);
-    await save(tester, 'phone-2-play');
-  });
-
-  testWidgets('3: solved', (tester) async {
-    final app = await start(tester, solved: 22);
-    await app.solve();
-    await tester.pump(const Duration(milliseconds: 1300));
-    await save(tester, 'phone-3-solved');
-  });
-
-  testWidgets('4: levels', (tester) async {
-    await start(tester, solved: 47, play: false);
-    await save(tester, 'phone-4-levels');
-  });
-
-  testWidgets('5: a large level', (tester) async {
-    await start(tester, solved: 400);
-    await save(tester, 'phone-5-large');
-  });
 
   testWidgets('feature graphic', (tester) async {
     tester.view
@@ -106,7 +112,7 @@ void main() {
                       ),
                       SizedBox(height: 12),
                       Text(
-                        'Put the colours\nback in order',
+                        'Put the colors\nback in order',
                         style: TextStyle(
                           fontSize: 36,
                           height: 1.25,
