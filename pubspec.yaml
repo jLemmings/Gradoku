@@ -1,7 +1,7 @@
 name: gradoku
 description: "A calm colour-sorting puzzle game."
 publish_to: none
-version: 0.2.0+3
+version: 0.3.0+4
 
 environment:
   sdk: ^3.14.3
