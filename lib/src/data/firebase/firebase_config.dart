@@ -15,26 +15,23 @@ class FirebaseConfig {
 }
 
 /// TEST
-const FirebaseConfig? devFirebase = FirebaseConfig(
-  options: FirebaseOptions(
-    apiKey: 'TEST_API_KEY',
-    appId: '1:123456789:android:xxxxxxxx',
-    messagingSenderId: '123456789',
-    projectId: 'gradoku-test',
-  ),
-  googleClientId: '123456789-xxxx.apps.googleusercontent.com',
-);
+const FirebaseConfig? devFirebase = null;
 
 /// PROD
-const FirebaseConfig? releaseFirebase = FirebaseConfig(
+const FirebaseConfig releaseFirebase = FirebaseConfig(
   options: FirebaseOptions(
     apiKey: 'AIzaSyDZP7iuwizFejGD15kws6Z3t48re3LCUVY',
     appId: '1:310777724395:android:ebcf850b4f095321f8adae',
     messagingSenderId: '310777724395',
     projectId: 'gradoku-8c1e5',
   ),
-  googleClientId: '310777724395-abgl06phtdal3je6hcugq1sf8428hkke.apps.googleusercontent.com',
+  googleClientId: '310777724395-abgl06phtdal3je6hcugq1sf8428hkke'
+      '.apps.googleusercontent.com',
 );
+
+/// Null turns syncing off and hides it from the settings.
+FirebaseConfig? firebaseConfigFor(BuildInfo info) =>
+    info.channel == 'release' ? releaseFirebase : devFirebase;
 
 /// Null turns syncing off and hides it from the settings.
 FirebaseConfig? firebaseConfigFor(BuildInfo info) =>
