@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.0](https://github.com/jLemmings/Gradoku/compare/v0.2.0...v0.3.0) (2026-12-23)
+
+
+### Features
+
+* sync progress between devices with an optional login ([1e838c5](https://github.com/jLemmings/Gradoku/commit/1e838c5e1331af108fce71fdb41bfc639068ea07))
+* sync progress between devices with an optional login ([f7a70d1](https://github.com/jLemmings/Gradoku/commit/f7a70d11f3748b816db82766852e83f494a3cdd4))
+* turn on syncing in development builds ([81153c3](https://github.com/jLemmings/Gradoku/commit/81153c3dba415f5aacb21f981610126539cca276))
+
 ## [0.2.0](https://github.com/jLemmings/Gradoku/compare/v0.1.0...v0.2.0) (2026-12-22)
 
 
