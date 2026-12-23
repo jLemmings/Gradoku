@@ -32,7 +32,3 @@ const FirebaseConfig releaseFirebase = FirebaseConfig(
 /// Null turns syncing off and hides it from the settings.
 FirebaseConfig? firebaseConfigFor(BuildInfo info) =>
     info.channel == 'release' ? releaseFirebase : devFirebase;
-
-/// Null turns syncing off and hides it from the settings.
-FirebaseConfig? firebaseConfigFor(BuildInfo info) =>
-    info.channel == 'release' ? releaseFirebase : devFirebase;
