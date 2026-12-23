@@ -51,7 +51,7 @@ Import Material from `package:material_ui/material_ui.dart`, not `package:flutte
 - **Undo doesn't give the move back.** Otherwise players could test swaps for free.
 - **Changing the saved JSON** needs a new key (now `progress.v2`) and a migration. Changing what is synced also affects `firestore.rules`, and older versions of the app still write the old format.
 - **The device's copy comes first.** The game never waits for syncing and works fully without an account. `Progress.merge` must never lose a solved level, except to a newer reset.
-- **Syncing is hidden** while `firebase_config.dart` holds null. Only public values belong there, never a service account key.
+- **Syncing is hidden** if `firebaseConfigFor` returns null. Development builds use the project `gradokue-dev`, releases use `gradoku-8c1e5`. In `firebase_config.dart`, only put public values, never a service account key.
 - **`BuildInfo`'s constructor fields stay required.** With defaults, `dart fix` deletes the `--dart-define` lookups.
 - **The win countdown** needs `pump`, not `pumpAndSettle`, in tests. Settling runs it out and loads the next level.
 

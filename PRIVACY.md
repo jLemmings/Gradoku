@@ -1,6 +1,6 @@
 # Privacy policy for Gradoku
 
-Last updated: 22 December 2026
+Last updated: 23 December 2026
 
 You can play all of Gradoku without an account. Unless you choose to sign in, nothing about you or your game leaves your device.
 
@@ -26,4 +26,4 @@ It is kept until you delete it. If you sign out, it stays online so that you can
 
 ## Changes and questions
 
-Changes to this policy are published on this page. If you have a question, [open an issue](https://github.com/jLemmings/Gradoku/issues). Issues are public, so please don't include personal details.
+Changes to this policy are published on this page. If you have a question about your data or this policy, write to [joshua@hemmings.ch](mailto:joshua@hemmings.ch).

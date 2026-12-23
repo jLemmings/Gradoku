@@ -15,7 +15,17 @@ class FirebaseConfig {
 }
 
 /// TEST
-const FirebaseConfig? devFirebase = null;
+const FirebaseConfig devFirebase = FirebaseConfig(
+  options: FirebaseOptions(
+    apiKey: 'AIzaSyBCLxJlHUcuHLDQg3oKc2oviJieDnWttWs',
+    appId: '1:771992526061:android:b8124c046f5fbc77de00e4',
+    messagingSenderId: '771992526061',
+    projectId: 'gradokue-dev',
+  ),
+  googleClientId:
+      '771992526061-r4ei3grid3u5e125r5ofepv2srcbhbr4'
+      '.apps.googleusercontent.com',
+);
 
 /// PROD
 const FirebaseConfig releaseFirebase = FirebaseConfig(
