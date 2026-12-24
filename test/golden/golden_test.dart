@@ -94,6 +94,26 @@ void main() {
     await matches('settings');
   });
 
+  testWidgets('leaderboard', (tester) async {
+    final app = await AppHarness.start(
+      tester,
+      progress: solvedUpTo(47),
+      play: false,
+      accounts: FakeAccounts(current: ann),
+      leaderboard: FakeLeaderboard([
+        for (final (i, stars) in [
+          2710, 1984, 1984, 1203, 640, 388, 97, 60, 12, //
+        ].indexed)
+          entryOf('$i', stars, color: i * 7 % 32, animal: i * 11 % 40),
+        entryOf('ann', 0, color: 29, animal: 26),
+      ]),
+    );
+    await matches('home_with_leaderboard');
+    await tester.tap(find.byTooltip('Leaderboard'));
+    await app.settlePage();
+    await matches('leaderboard');
+  });
+
   testWidgets('landscape phone', (tester) async {
     await AppHarness.start(
       tester,

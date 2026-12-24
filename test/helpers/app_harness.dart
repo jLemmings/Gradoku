@@ -4,6 +4,7 @@ import 'package:gradoku/src/build_info.dart';
 import 'package:gradoku/src/data/progress.dart';
 import 'package:gradoku/src/data/settings.dart';
 import 'package:gradoku/src/state/game_controller.dart';
+import 'package:gradoku/src/state/leaderboard_controller.dart';
 import 'package:gradoku/src/state/progress_controller.dart';
 import 'package:gradoku/src/state/settings_controller.dart';
 import 'package:gradoku/src/state/sync_controller.dart';
@@ -31,7 +32,7 @@ class AppHarness {
   final SyncController? sync;
 
   /// Starts the app and presses Play, unless [play] is false. Without
-  /// [accounts], syncing isn't available.
+  /// [accounts], syncing and the leaderboard aren't available.
   static Future<AppHarness> start(
     WidgetTester tester, {
     Size size = phone,
@@ -41,6 +42,7 @@ class AppHarness {
     bool play = true,
     FakeAccounts? accounts,
     FakeCloud? cloud,
+    FakeLeaderboard? leaderboard,
   }) async {
     tester.view
       ..physicalSize = size
@@ -55,7 +57,15 @@ class AppHarness {
             cloud: cloud ?? FakeCloud(),
             progress: controller,
           );
+    final board = sync == null
+        ? null
+        : LeaderboardController(
+            repository: leaderboard ?? FakeLeaderboard(),
+            sync: sync,
+            progress: controller,
+          );
     if (sync != null) addTearDown(sync.dispose);
+    if (board != null) addTearDown(board.dispose);
     final harness = AppHarness._(
       tester,
       progressStore,
@@ -66,6 +76,7 @@ class AppHarness {
       GradokuApp(
         progress: controller,
         sync: sync,
+        leaderboard: board,
         settings: await SettingsController.load(harness.settingsStore),
         buildInfo: buildInfo,
       ),

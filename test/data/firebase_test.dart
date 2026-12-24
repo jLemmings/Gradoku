@@ -12,7 +12,9 @@ import 'package:gradoku/src/data/account_repository.dart';
 import 'package:gradoku/src/data/firebase/connect_sync.dart';
 import 'package:gradoku/src/data/firebase/firebase_account_repository.dart';
 import 'package:gradoku/src/data/firebase/firebase_config.dart';
+import 'package:gradoku/src/data/firebase/firestore_leaderboard_repository.dart';
 import 'package:gradoku/src/data/firebase/firestore_progress_repository.dart';
+import 'package:gradoku/src/data/player_name.dart';
 import 'package:gradoku/src/data/progress.dart';
 import 'package:gradoku/src/state/progress_controller.dart';
 import 'package:mock_exceptions/mock_exceptions.dart';
@@ -125,10 +127,13 @@ void main() {
       }
     });
 
-    test('can be deleted', () async {
+    test('is deleted along with the leaderboard entry', () async {
       await sync(solvedUpTo(1));
+      final entry = firestore.collection('leaderboard').doc('ann');
+      await entry.set({'stars': 3});
       await cloud.delete('ann');
       expect((await document().get()).exists, isFalse);
+      expect((await entry.get()).exists, isFalse);
     });
 
     test('reports failures from Firebase', () async {
@@ -144,6 +149,76 @@ void main() {
             contains('unavailable'),
           ),
         ),
+      );
+    });
+  });
+
+  group('leaderboard in Firestore', () {
+    late FakeFirebaseFirestore firestore;
+    late FirestoreLeaderboardRepository leaderboard;
+
+    setUp(() {
+      firestore = FakeFirebaseFirestore();
+      leaderboard = FirestoreLeaderboardRepository(firestore);
+    });
+
+    DocumentReference<Map<String, dynamic>> document(String id) =>
+        firestore.collection('leaderboard').doc(id);
+
+    test('entries have the shape the rules expect', () async {
+      await leaderboard.save(entryOf('ann', 5, color: 1, animal: 2));
+      expect((await document('ann').get()).data(), {
+        'color': 1,
+        'animal': 2,
+        'stars': 5,
+        'solved': 2,
+      });
+    });
+
+    test('lists the best players and counts those above', () async {
+      for (final (id, stars) in [('ann', 5), ('bob', 9), ('cat', 7)]) {
+        await leaderboard.save(entryOf(id, stars));
+      }
+      final top = await leaderboard.top(2);
+      expect(top.map((player) => player.id), ['bob', 'cat']);
+      expect(top.first.score, (stars: 9, solved: 3));
+      expect(await leaderboard.countAbove(5), 2);
+      expect(await leaderboard.countAbove(9), 0);
+    });
+
+    test('updates only the score, and only of those who joined', () async {
+      const score = (stars: 8, solved: 4);
+      expect(await leaderboard.update('ann', score), isNull);
+      expect((await document('ann').get()).exists, isFalse);
+
+      await leaderboard.save(entryOf('ann', 5, color: 1, animal: 2));
+      expect((await leaderboard.update('ann', null))!.score.stars, 5);
+      final updated = await leaderboard.update('ann', score);
+      expect(updated!.score, score);
+      expect(updated.name, const PlayerName(color: 1, animal: 2));
+      expect((await document('ann').get()).data(), {
+        'color': 1,
+        'animal': 2,
+        'stars': 8,
+        'solved': 4,
+      });
+    });
+
+    test('players can be removed', () async {
+      await leaderboard.save(entryOf('ann', 5));
+      await leaderboard.remove('ann');
+      expect((await document('ann').get()).exists, isFalse);
+    });
+
+    test('reports failures and unreadable entries', () async {
+      await document('ann').set({'stars': 'many'});
+      await expectLater(leaderboard.top(5), throwsA(isA<SyncException>()));
+      whenCalling(Invocation.method(#get, null))
+          .on(document('bob'))
+          .thenThrow(FirebaseException(plugin: 'x', code: 'unavailable'));
+      await expectLater(
+        leaderboard.update('bob', null),
+        throwsA(isA<SyncException>()),
       );
     });
   });

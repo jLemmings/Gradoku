@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:gradoku/src/data/account_repository.dart';
 import 'package:gradoku/src/data/cloud_progress_repository.dart';
+import 'package:gradoku/src/data/leaderboard_repository.dart';
+import 'package:gradoku/src/data/player_name.dart';
 import 'package:gradoku/src/data/progress.dart';
 import 'package:gradoku/src/data/progress_repository.dart';
 import 'package:gradoku/src/data/settings.dart';
@@ -128,6 +130,71 @@ class FakeCloud implements CloudProgressRepository {
     saved.remove(accountId);
   }
 }
+
+/// Keeps the leaderboard in memory.
+class FakeLeaderboard implements LeaderboardRepository {
+  new([Iterable<LeaderboardEntry> entries = const []])
+    : saved = {for (final entry in entries) entry.id: entry};
+
+  final Map<String, LeaderboardEntry> saved;
+  bool offline = false;
+  int updates = 0;
+
+  /// Completes before each update does.
+  Future<void> Function()? whileUpdating;
+
+  void _connect() {
+    if (offline) throw const SyncException('offline');
+  }
+
+  @override
+  Future<List<LeaderboardEntry>> top(int count) async {
+    _connect();
+    final sorted = saved.values.toList()
+      ..sort((a, b) => b.score.stars - a.score.stars);
+    return sorted.take(count).toList();
+  }
+
+  @override
+  Future<int> countAbove(int stars) async {
+    _connect();
+    return saved.values.where((entry) => entry.score.stars > stars).length;
+  }
+
+  @override
+  Future<void> save(LeaderboardEntry entry) async {
+    _connect();
+    saved[entry.id] = entry;
+  }
+
+  @override
+  Future<LeaderboardEntry?> update(String accountId, Score? score) async {
+    updates++;
+    await whileUpdating?.call();
+    _connect();
+    final entry = saved[accountId];
+    if (entry == null || score == null) return entry;
+    return saved[accountId] = LeaderboardEntry(
+      id: accountId,
+      name: entry.name,
+      score: score,
+    );
+  }
+
+  @override
+  Future<void> remove(String accountId) async {
+    _connect();
+    saved.remove(accountId);
+  }
+}
+
+/// Someone on the leaderboard with [stars] from as few levels as possible.
+LeaderboardEntry entryOf(String id, int stars, {int color = 0, int? animal}) =>
+    LeaderboardEntry(
+      id: id,
+      name: PlayerName(color: color, animal: animal ?? 0),
+      score: (stars: stars, solved: (stars / 3).ceil()),
+    );
 
 /// Progress with the first [count] levels solved.
 Progress solvedUpTo(int count, {int stars = 3, int moves = 20}) => Progress(

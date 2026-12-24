@@ -13,5 +13,7 @@ abstract interface class CloudProgressRepository {
     required Future<void> Function() beforeCreating,
   });
 
+  /// Deletes everything saved for the account, including its place on the
+  /// leaderboard.
   Future<void> delete(String accountId);
 }

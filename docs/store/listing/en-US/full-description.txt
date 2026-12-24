@@ -7,5 +7,6 @@ It starts with 16 tiles. By the end you are sorting 252 of them, in shades that 
 • No timer and no move limit
 • Earn up to three stars on every level, and replay any of them for a better score
 • Optional tile numbers, for playing without relying on color
+• Optional leaderboard, under a made-up name
 • Works offline, with no ads
-• No account needed. Sign in only if you want your progress on all your devices
+• No account needed. Sign in only for the leaderboard or to have your progress on all your devices

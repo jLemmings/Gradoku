@@ -90,6 +90,44 @@ void main() {
         if (size.width < 900) await app.openLevels();
       });
 
+      testWidgets('fits the leaderboard on a $name at ${scale}x text', (
+        tester,
+      ) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        final accounts = FakeAccounts();
+        final app = await AppHarness.start(
+          tester,
+          size: size,
+          progress: solvedUpTo(1000),
+          buildInfo: dev,
+          play: false,
+          accounts: accounts,
+          leaderboard: FakeLeaderboard([
+            for (var i = 0; i < 60; i++)
+              // Turquoise Hedgehog is among the longest names.
+              entryOf('$i', 3000 - i, color: 30, animal: 12),
+          ]),
+        );
+        Future<void> tap(String text) async {
+          await tester.ensureVisible(find.text(text));
+          await tester.pump();
+          await tester.tap(find.text(text));
+          await app.settlePage();
+        }
+
+        await tester.tap(find.byTooltip('Leaderboard'));
+        await app.settlePage();
+        await tap('Sign in with Google');
+        await tap('Join the leaderboard');
+        await tap('Another name');
+        await tap('Join');
+        expect(find.text('You are number 1'), findsOneWidget);
+        await tester.drag(find.byType(ListView), const Offset(0, -900));
+        await app.settle();
+        expect(find.text('Turquoise Hedgehog'), findsWidgets);
+      });
+
       testWidgets('fits the sync dialogs on a $name at ${scale}x text', (
         tester,
       ) async {

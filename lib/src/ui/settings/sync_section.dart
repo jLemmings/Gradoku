@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:gradoku/src/state/sync_controller.dart';
+import 'package:gradoku/src/ui/settings/sign_in.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Signing in, and the account once signed in. Entirely optional.
@@ -28,9 +29,7 @@ class SyncSection extends StatelessWidget {
           }),
           trailing: const Icon(Icons.sync_rounded),
           enabled: !isWorking,
-          onTap: () => unawaited(
-            sync.signIn(askAboutOther: (other) => _ask(context, other.email)),
-          ),
+          onTap: () => unawaited(signIn(context, sync)),
         );
       }
       return Column(
@@ -60,7 +59,9 @@ class SyncSection extends StatelessWidget {
           ),
           ListTile(
             title: const Text('Delete account'),
-            subtitle: const Text('Erase the account and its synced progress'),
+            subtitle: const Text(
+              'Erase the account, its synced progress and leaderboard entry',
+            ),
             trailing: const Icon(Icons.person_remove_outlined),
             enabled: !isWorking,
             onTap: () => unawaited(_confirmDelete(context)),
@@ -70,36 +71,6 @@ class SyncSection extends StatelessWidget {
     },
   );
 
-  Future<OtherProgress?> _ask(BuildContext context, String email) async {
-    if (!context.mounted) return null;
-    return await showDialog<OtherProgress>(
-      context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: const Text('Keep the progress on this device?'),
-        content: Text(
-          'It was synced with a different account. You can add it to $email, '
-          'or replace it with what $email has saved. Replacing it loses '
-          'anything solved here while signed out.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, OtherProgress.discard),
-            child: const Text('Replace'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, OtherProgress.add),
-            child: const Text('Add'),
-          ),
-        ],
-      ),
-    );
-  }
-
   Future<void> _confirmDelete(BuildContext context) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -107,10 +78,10 @@ class SyncSection extends StatelessWidget {
         scrollable: true,
         title: const Text('Delete account?'),
         content: const Text(
-          "This erases your Gradoku account and its synced progress. It can't "
-          'be undone. The progress on this device stays, and your Google '
-          'account is not affected. Google will ask you to confirm that it is '
-          'you.',
+          'This erases your Gradoku account, its synced progress and its place '
+          "on the leaderboard. It can't be undone. The progress on this device "
+          'stays, and your Google account is not affected. Google will ask you '
+          'to confirm that it is you.',
         ),
         actions: [
           TextButton(

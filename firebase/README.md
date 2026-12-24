@@ -1,6 +1,10 @@
-# Syncing with Firebase
+# Syncing and leaderboard with Firebase
 
-Signing in is optional and syncs progress between devices. Firebase Authentication handles the accounts, and Cloud Firestore holds one document per player. There is no server code.
+Signing in is optional. It syncs progress between devices and opens the leaderboard. Firebase Authentication handles the accounts. Cloud Firestore holds one document per player in `players`, and one in `leaderboard` for those who joined. There is no server code.
+
+The scores come from the app, so the rules can only refuse impossible ones. Someone with a modified app could still claim every star. Preventing that would need a server that checks each solution. To remove such an entry, delete its document in the Firebase console.
+
+**Publish the rules before releasing an app that needs them.** Without the leaderboard rules, the leaderboard and deleting an account both fail.
 
 Development builds use the project `gradokue-dev` and releases use `gradoku-8c1e5`. Only Android is supported so far.
 

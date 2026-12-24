@@ -18,7 +18,7 @@
 <body>
 <main>
   <h1>Delete your Gradoku account</h1>
-  <p>This erases your Gradoku account, including your email address, and the progress synced with it. It can't be undone.</p>
+  <p>This erases your Gradoku account, including your email address, the progress synced with it and its place on the leaderboard. It can't be undone.</p>
   <p>Your Google account is not affected. Progress saved on your devices stays there until you reset it in the app or uninstall Gradoku.</p>
   <button id="delete" disabled>Sign in with Google and delete</button>
   <p id="status" role="status"></p>
@@ -28,7 +28,7 @@
 <script type="module">
   import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
   import { deleteUser, getAdditionalUserInfo, getAuth, GoogleAuthProvider, inMemoryPersistence, setPersistence, signInWithPopup } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
-  import { deleteDoc, doc, getFirestore } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+  import { doc, getFirestore, writeBatch } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 
   const button = document.getElementById('delete');
   const status = document.getElementById('status');
@@ -49,10 +49,14 @@
       // Signing in creates an account if there was none, so remove that too.
       const existed = !getAdditionalUserInfo(result).isNewUser;
       status.textContent = 'Deleting…';
-      await deleteDoc(doc(getFirestore(app), 'players', result.user.uid));
+      const db = getFirestore(app);
+      await writeBatch(db)
+        .delete(doc(db, 'players', result.user.uid))
+        .delete(doc(db, 'leaderboard', result.user.uid))
+        .commit();
       await deleteUser(result.user);
       status.textContent = existed
-        ? 'Your account and its synced progress have been deleted.'
+        ? 'Your account, its synced progress and its place on the leaderboard have been deleted.'
         : 'There was no Gradoku account for this Google account.';
     } catch (error) {
       console.error(error);

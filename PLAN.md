@@ -15,6 +15,7 @@ Gradoku is a colour-sorting puzzle game built with Flutter. Each level is a grid
 | Lints       | `very_good_analysis`                                                     |
 | Persistence | `shared_preferences` behind a `ProgressRepository` interface             |
 | Sync        | Optional. Firebase Authentication (Google) and Firestore; see [firebase/README.md](firebase/README.md) |
+| Leaderboard | Optional, for players who sign in. Ranked by total stars; see [Leaderboard](#leaderboard) |
 | Git         | Repo is initialised, but Claude never commits or pushes                  |
 
 ## 1. How the game works
@@ -88,6 +89,15 @@ Rules:
 - A reset while signed in raises a counter, and results from before it are dropped everywhere. A reset while signed out only affects the device.
 - Progress remembers the account it was synced with. If someone else signs in, the app asks whether to add it or replace it.
 - Before creating a document, the app checks that the account still exists, so a device that is still signed in can't bring a deleted account's data back.
+
+### Leaderboard
+- Players are ranked by total stars, and the same number of stars gives the same rank. Best moves per level would be a poor ranking, because many players reach the minimum.
+- Seeing it needs an account. Being on it is a separate choice, which can be undone at any time.
+- Names are a colour and an animal from fixed lists, never typed. This keeps players anonymous, and there is nothing to moderate. Two players can have the same name.
+- `LeaderboardController` updates the score after every sync, and only for players who joined.
+- Deleting an account also deletes the entry. The security rules refuse one without the other.
+- The list shows the best 50. Everyone else on it still sees their own rank.
+- Scores are sent by the app and could be faked. The rules only refuse impossible ones.
 
 ## 3. Layout
 

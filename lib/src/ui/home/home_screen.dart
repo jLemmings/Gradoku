@@ -5,6 +5,7 @@ import 'package:gradoku/src/build_info.dart';
 import 'package:gradoku/src/domain/level.dart';
 import 'package:gradoku/src/domain/level_catalog.dart';
 import 'package:gradoku/src/state/game_controller.dart';
+import 'package:gradoku/src/state/leaderboard_controller.dart';
 import 'package:gradoku/src/state/progress_controller.dart';
 import 'package:gradoku/src/state/settings_controller.dart';
 import 'package:gradoku/src/state/sync_controller.dart';
@@ -12,6 +13,7 @@ import 'package:gradoku/src/ui/app_sheets.dart';
 import 'package:gradoku/src/ui/game/game_screen.dart';
 import 'package:gradoku/src/ui/home/home_intro.dart';
 import 'package:gradoku/src/ui/home/play_button.dart';
+import 'package:gradoku/src/ui/leaderboard/leaderboard_screen.dart';
 import 'package:gradoku/src/ui/levels/level_packs.dart';
 import 'package:gradoku/src/ui/stars.dart';
 import 'package:gradoku/src/ui/theme/app_theme.dart';
@@ -24,6 +26,7 @@ class HomeScreen extends StatefulWidget {
     required this.game,
     required this.settings,
     required this.sync,
+    required this.leaderboard,
     required this.buildInfo,
     super.key,
   });
@@ -33,6 +36,9 @@ class HomeScreen extends StatefulWidget {
 
   /// Null where syncing isn't available.
   final SyncController? sync;
+
+  /// Null where it isn't available. It needs [sync].
+  final LeaderboardController? leaderboard;
   final BuildInfo buildInfo;
 
   @override
@@ -94,6 +100,18 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _openLeaderboard() {
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (context) => LeaderboardScreen(
+          leaderboard: widget.leaderboard!,
+          sync: widget.sync!,
+        ),
+      ),
+    );
+  }
+
   void _playNext() => _open(_progress.nextLevel);
 
   void _scrollToNext(PackLayout layout) => _scroll.jumpTo(
@@ -116,6 +134,9 @@ class _HomeScreenState extends State<HomeScreen> {
               trailing: _progress.solvedCount == 0
                   ? null
                   : StarCount(progress: _progress),
+              onLeaderboard: widget.leaderboard == null
+                  ? null
+                  : _openLeaderboard,
               onSettings: () => unawaited(
                 showSettingsSheet(
                   context,

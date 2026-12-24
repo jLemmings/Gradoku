@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:gradoku/src/build_info.dart';
 import 'package:gradoku/src/state/game_controller.dart';
+import 'package:gradoku/src/state/leaderboard_controller.dart';
 import 'package:gradoku/src/state/progress_controller.dart';
 import 'package:gradoku/src/state/settings_controller.dart';
 import 'package:gradoku/src/state/sync_controller.dart';
@@ -14,6 +15,7 @@ class GradokuApp extends StatefulWidget {
     required this.progress,
     required this.settings,
     this.sync,
+    this.leaderboard,
     this.buildInfo = BuildInfo.current,
     super.key,
   });
@@ -23,6 +25,9 @@ class GradokuApp extends StatefulWidget {
 
   /// Null where syncing isn't available.
   final SyncController? sync;
+
+  /// Null where it isn't available. It needs [sync].
+  final LeaderboardController? leaderboard;
   final BuildInfo buildInfo;
 
   @override
@@ -62,6 +67,7 @@ class _GradokuAppState extends State<GradokuApp> {
       game: _game,
       settings: widget.settings,
       sync: widget.sync,
+      leaderboard: widget.leaderboard,
       buildInfo: widget.buildInfo,
     ),
   );

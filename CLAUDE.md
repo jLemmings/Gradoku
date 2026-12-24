@@ -34,7 +34,7 @@ On failure CI uploads the differences as the `golden-failures` artifact.
 
 - `lib/src/domain/`: game rules, colour maths and level generation. Pure Dart: no Flutter imports.
 - `lib/src/data/`: saved data, repository interfaces and their `shared_preferences` implementations.
-- `lib/src/data/firebase/`: optional sign-in and syncing. The only place that imports Firebase packages.
+- `lib/src/data/firebase/`: optional sign-in, syncing and the leaderboard. The only place that imports Firebase packages.
 - `lib/src/state/`: `ChangeNotifier` controllers. No state-management package.
 - `lib/src/ui/`: widgets. They talk to controllers and never to repositories. The app opens on `home/home_screen.dart`, which opens `game/game_screen.dart` on top.
 - `firebase/`: security rules and their tests, the account deletion page, and [how to set up a project](firebase/README.md).
@@ -51,7 +51,9 @@ Import Material from `package:material_ui/material_ui.dart`, not `package:flutte
 - **Undo doesn't give the move back.** Otherwise players could test swaps for free.
 - **Changing the saved JSON** needs a new key (now `progress.v2`) and a migration. Changing what is synced also affects `firestore.rules`, and older versions of the app still write the old format.
 - **The device's copy comes first.** The game never waits for syncing and works fully without an account. `Progress.merge` must never lose a solved level, except to a newer reset.
-- **Syncing is hidden** if `firebaseConfigFor` returns null. Development builds use the project `gradokue-dev`, releases use `gradoku-8c1e5`. In `firebase_config.dart`, only put public values, never a service account key.
+- **Leaderboard names are stored as two numbers** that index the word lists in `player_name.dart`. Only add words at the end. Their number and `levelCount` are also limits in `firestore.rules`; publish the rules before the app.
+- **Joining the leaderboard is always the player's choice**, and names never come from the account or free text.
+- **Syncing and the leaderboard are hidden** if `firebaseConfigFor` returns null. Development builds use the project `gradokue-dev`, releases use `gradoku-8c1e5`. In `firebase_config.dart`, only put public values, never a service account key.
 - **`BuildInfo`'s constructor fields stay required.** With defaults, `dart fix` deletes the `--dart-define` lookups.
 - **The win countdown** needs `pump`, not `pumpAndSettle`, in tests. Settling runs it out and loads the next level.
 

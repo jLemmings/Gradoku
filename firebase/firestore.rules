@@ -2,13 +2,13 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isOwner(player) {
+      return request.auth != null && request.auth.uid == player;
+    }
+
     // One document per player, named after their account.
     // Written by lib/src/data/firebase/firestore_progress_repository.dart.
     match /players/{player} {
-      function isOwner() {
-        return request.auth != null && request.auth.uid == player;
-      }
-
       function isValid(data) {
         return data.keys().hasAll(['results', 'resets', 'updatedAt'])
           && data.keys().hasOnly(['results', 'resets', 'updatedAt'])
@@ -19,12 +19,41 @@ service cloud.firestore {
           && data.updatedAt == request.time;
       }
 
-      allow get, delete: if isOwner();
-      allow create: if isOwner() && isValid(request.resource.data);
+      allow get: if isOwner(player);
+      // Deleting an account must not leave its leaderboard entry behind.
+      allow delete: if isOwner(player)
+        && !existsAfter(/databases/$(database)/documents/leaderboard/$(player));
+      allow create: if isOwner(player) && isValid(request.resource.data);
       // Results from before a reset must not come back.
-      allow update: if isOwner()
+      allow update: if isOwner(player)
         && isValid(request.resource.data)
         && request.resource.data.resets >= resource.data.resets;
+    }
+
+    // Players who chose to join the leaderboard. Everyone signed in can see it.
+    // Scores come from the app, so a modified app can claim a better one.
+    // Written by lib/src/data/firebase/firestore_leaderboard_repository.dart.
+    match /leaderboard/{player} {
+      function isValid(data) {
+        return data.keys().hasAll(['color', 'animal', 'stars', 'solved'])
+          && data.keys().hasOnly(['color', 'animal', 'stars', 'solved'])
+          // How many words lib/src/data/player_name.dart has.
+          && data.color is int && data.color >= 0 && data.color < 32
+          && data.animal is int && data.animal >= 0 && data.animal < 40
+          // One to three stars for each of the 1000 levels.
+          && data.solved is int && data.solved >= 0 && data.solved <= 1000
+          && data.stars is int
+          && data.stars >= data.solved
+          && data.stars <= data.solved * 3;
+      }
+
+      allow read: if request.auth != null;
+      // A device that is still signed in to a deleted account can't join.
+      allow create: if isOwner(player)
+        && isValid(request.resource.data)
+        && exists(/databases/$(database)/documents/players/$(player));
+      allow update: if isOwner(player) && isValid(request.resource.data);
+      allow delete: if isOwner(player);
     }
 
     // Everything else is closed, because nothing allows it.

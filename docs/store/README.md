@@ -27,7 +27,7 @@ These have to be set in the Play Console:
 | Privacy policy    | `https://github.com/jLemmings/Gradoku/blob/master/PRIVACY.md` |
 | App access        | Everything is available without special access |
 | Ads               | No ads |
-| Content rating    | Category "Game". No to violence, sexual content, language, drugs, gambling, user interaction, location sharing and purchases |
+| Content rating    | Category "Game". No to violence, sexual content, language, drugs, gambling, user interaction, location sharing and purchases. The leaderboard isn't user interaction: names come from a fixed list, and players can't write or send anything |
 | Target audience   | 13 and over. Including younger children brings in the extra rules of the Families policy |
 | Data safety       | See below |
 | Advertising ID    | Not used |
@@ -37,7 +37,7 @@ These have to be set in the Play Console:
 
 These answers are for 0.3.0 and later, which have syncing.
 
-- **Collects user data:** yes. **Shares it:** no. Firebase processes it for us, which doesn't count as sharing.
+- **Collects user data:** yes. **Shares it:** no. Firebase processes it for us, which doesn't count as sharing. Neither does the leaderboard, because players choose to join and are told what others will see.
 - **Encrypted in transit:** yes. **Users can ask for deletion:** yes.
 - **Account creation:** with Google (OAuth). **Deletion link:** `https://gradoku-8c1e5.web.app/delete-account`
 
@@ -46,7 +46,7 @@ These answers are for 0.3.0 and later, which have syncing.
 | Personal info: Name | Optional | Account management |
 | Personal info: Email address | Optional | Account management |
 | Personal info: User IDs | Optional | Account management, app functionality |
-| App activity: Other actions (game progress) | Optional | App functionality |
+| App activity: Other actions (game progress, leaderboard score) | Optional | App functionality |
 
 Check them against [what Firebase says it collects](https://firebase.google.com/docs/android/play-data-disclosure) before submitting.
 
@@ -80,7 +80,7 @@ Set it up once:
    echo "PLAY_SERVICE_ACCOUNT = play-publisher@$project.iam.gserviceaccount.com"
    ```
 
-3. **Let it publish.** In the Play Console under **Users and permissions**, invite `play-publisher@gradoku-8c1e5.iam.gserviceaccount.com`. Give it access to Gradoku only, with the permissions to view app information, to release to testing tracks and to manage the store presence. Releasing to production is a separate permission; add it when `PLAY_TRACK` becomes `production`.
+3. **Let it publish.** In the Play Console under **Users and permissions**, invite `play-publisher@gradoku-8c1e5.iam.gserviceaccount.com`. Give it access to Gradoku only, with the permissions to view app information, to release to testing tracks and to manage the store presence. Until the app has been published once, it also needs the permission to edit and delete draft apps. Without that, everything uploads but saving fails with "The caller does not have permission". Releasing to production is a separate permission; add it when `PLAY_TRACK` becomes `production`.
 4. **Tell GitHub.** Add the two values that the commands print as [repository variables](https://github.com/jLemmings/Gradoku/settings/variables/actions). They aren't secret.
 
 The variable `PLAY_TRACK` chooses where releases go: `internal` (the default), `alpha` for closed testing, `beta` for open testing, or `production`. Until the app has been published once, Google only takes drafts. The workflow then uploads a draft, which has to be rolled out in the Play Console.

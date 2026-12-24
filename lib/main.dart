@@ -15,9 +15,16 @@ Future<void> main() async {
     ProgressController.load(PrefsProgressRepository(prefs)),
     SettingsController.load(PrefsSettingsRepository(prefs)),
   ).wait;
-  final sync = await connectSync(
+  final online = await connectSync(
     progress,
     firebaseConfigFor(BuildInfo.current),
   );
-  runApp(GradokuApp(progress: progress, settings: settings, sync: sync));
+  runApp(
+    GradokuApp(
+      progress: progress,
+      settings: settings,
+      sync: online?.sync,
+      leaderboard: online?.leaderboard,
+    ),
+  );
 }

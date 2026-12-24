@@ -1,6 +1,6 @@
 # Privacy policy for Gradoku
 
-Last updated: 23 December 2026
+Last updated: 24 December 2026
 
 You can play all of Gradoku without an account. Unless you choose to sign in, nothing about you or your game leaves your device.
 
@@ -10,19 +10,28 @@ You can play all of Gradoku without an account. Unless you choose to sign in, no
 
 ## If you sign in
 
-Signing in with Google is optional. Its only purpose is to have the same progress on all your devices. These are then stored online:
+Signing in with Google is optional. It lets you have the same progress on all your devices and use the leaderboard. These are then stored online:
 
 - **Your account:** your email address, the name and profile picture address that Google passes on when you sign in, and an account ID.
 - **Your progress:** the levels you have solved, the stars and moves for each, how often you have reset your progress, and when it was last synced.
 
-This is stored with Firebase, a service run by Google, which processes it on our behalf. Firebase also handles technical details such as your IP address to provide and protect the service. See [Privacy and Security in Firebase](https://firebase.google.com/support/privacy). It is sent encrypted, and other players can't see it.
+This is stored with Firebase, a service run by Google, which processes it on our behalf. Firebase also handles technical details such as your IP address to provide and protect the service. See [Privacy and Security in Firebase](https://firebase.google.com/support/privacy). It is sent encrypted. Other players can't see it, unless you join the leaderboard.
 
 It is kept until you delete it. If you sign out, it stays online so that you can come back to it.
 
+## If you join the leaderboard
+
+Signing in doesn't put you on the leaderboard. If you choose to join, everyone who signs in to Gradoku can see:
+
+- **The name you picked.** It is made from a fixed list of colours and animals, such as "Coral Otter", so it doesn't say who you are.
+- **Your score:** your total stars and how many levels you have solved.
+
+Your entry is stored under your account ID, a random code that other players' devices also receive. Your email address and your Google name are never part of it. To remove your entry, choose **Leave** on the leaderboard.
+
 ## Deleting your data
 
-- **On your device:** choose **Settings → Reset progress**, or uninstall the app. If you are signed in, a reset also erases the synced progress.
-- **Your account and everything synced:** choose **Settings → Delete account** in the app. Without the app, use the account deletion page linked from Gradoku's Google Play page.
+- **On your device:** choose **Settings → Reset progress**, or uninstall the app. If you are signed in, a reset also erases the synced progress and sets your leaderboard score to zero.
+- **Your account, everything synced and your leaderboard entry:** choose **Settings → Delete account** in the app. Without the app, use the account deletion page linked from Gradoku's Google Play page.
 
 ## Changes and questions
 

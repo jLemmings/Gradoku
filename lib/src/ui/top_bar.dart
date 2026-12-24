@@ -10,6 +10,7 @@ class TopBar extends StatelessWidget {
     this.trailing,
     this.onBack,
     this.onRestart,
+    this.onLeaderboard,
     this.onMenuToggled,
     super.key,
   });
@@ -24,6 +25,9 @@ class TopBar extends StatelessWidget {
 
   /// Adds "Restart level" to the menu.
   final VoidCallback? onRestart;
+
+  /// Adds a button for the leaderboard.
+  final VoidCallback? onLeaderboard;
   final VoidCallback onSettings;
   final VoidCallback onAbout;
 
@@ -77,6 +81,12 @@ class TopBar extends StatelessWidget {
             child: trailing,
           ),
         ),
+        if (onLeaderboard != null)
+          IconButton(
+            onPressed: onLeaderboard,
+            tooltip: 'Leaderboard',
+            icon: const Icon(Icons.leaderboard_rounded),
+          ),
         PopupMenuButton<VoidCallback>(
           tooltip: 'Menu',
           icon: const Icon(Icons.more_vert_rounded),

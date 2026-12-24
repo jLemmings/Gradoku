@@ -16,9 +16,9 @@ Android won't install an older build over a newer one. To go back to an older br
 
 Merging a release pull request builds the app and uploads it to Google Play, to internal testing unless the repository variable `PLAY_TRACK` says otherwise. This has to be [set up once](docs/store/README.md#automatic-publishing). The released app is never published on GitHub, but its `.aab` stays under Artifacts in the [Release run](https://github.com/jLemmings/Gradoku/actions/workflows/release-please.yml) for 90 days. To build and publish a release again, choose **Run workflow** there and enter its tag. The store listing is updated from [docs/store/listing](docs/store/listing) whenever that changes on `master`. The answers for Google's forms are in [docs/store](docs/store/README.md), and the privacy policy is [PRIVACY.md](PRIVACY.md).
 
-## Sync
+## Sync and leaderboard
 
-Players can sign in with Google to have the same progress on all their devices. It is optional and Android only for now. See [firebase/README.md](firebase/README.md).
+Players can sign in with Google to have the same progress on all their devices, and to join a leaderboard under a made-up name. It is optional and Android only for now. See [firebase/README.md](firebase/README.md).
 
 ## Develop
 

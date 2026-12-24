@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:gradoku/src/data/account_repository.dart';
 import 'package:gradoku/src/data/cloud_progress_repository.dart';
+import 'package:gradoku/src/data/firebase/firestore_leaderboard_repository.dart';
+import 'package:gradoku/src/data/firebase/guard_firestore.dart';
 import 'package:gradoku/src/data/progress.dart';
 
 /// Keeps each account's progress in the document `players/<account id>`.
@@ -19,7 +20,7 @@ class FirestoreProgressRepository implements CloudProgressRepository {
     String accountId,
     Progress local, {
     required Future<void> Function() beforeCreating,
-  }) => _guard(
+  }) => guardFirestore(
     // A transaction, so two devices can't overwrite each other's results.
     () => _firestore.runTransaction((transaction) async {
       final document = _document(accountId);
@@ -43,25 +44,21 @@ class FirestoreProgressRepository implements CloudProgressRepository {
   );
 
   @override
-  Future<void> delete(String accountId) =>
-      _guard(() => _document(accountId).delete());
+  Future<void> delete(String accountId) => guardFirestore(
+    // Both or neither. The rules refuse to leave the leaderboard entry behind.
+    () =>
+        (_firestore.batch()
+              ..delete(_document(accountId))
+              ..delete(
+                _firestore
+                    .collection(FirestoreLeaderboardRepository.collection)
+                    .doc(accountId),
+              ))
+            .commit(),
+  );
 
   static Progress _decode(Map<String, dynamic> saved) => Progress(
     results: Progress.resultsFromJson(saved['results'] as Map<String, dynamic>),
     resets: saved['resets'] as int,
   );
-
-  static Future<T> _guard<T>(Future<T> Function() action) async {
-    try {
-      return await action();
-    } on FirebaseException catch (e) {
-      throw SyncException('${e.code}: ${e.message}');
-    } on FormatException catch (e) {
-      throw SyncException('Unreadable progress: $e');
-      // Data of the wrong shape fails its casts. Never overwrite it.
-      // ignore: avoid_catching_errors
-    } on TypeError catch (e) {
-      throw SyncException('Unreadable progress: $e');
-    }
-  }
 }
