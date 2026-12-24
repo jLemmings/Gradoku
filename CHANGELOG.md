@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/jLemmings/Gradoku/compare/v0.4.0...v0.5.0) (2026-12-24)
+
+
+### Features
+
+* add an optional leaderboard ([2b4b73c](https://github.com/jLemmings/Gradoku/commit/2b4b73c1d133bf1c69d17a08aa68871903b97330))
+
 ## [0.4.0](https://github.com/jLemmings/Gradoku/compare/v0.3.0...v0.4.0) (2026-12-23)
 
 
