@@ -24,6 +24,19 @@
       "groupName": "Flutter SDK",
       "groupSlug": "flutter-sdk",
       "automerge": false
+    },
+    {
+      "description": "Updated by hand along with Flutter, which only supports up to certain versions: see maxKnownAndSupported... in its gradle_utils.dart",
+      "matchManagers": ["gradle", "gradle-wrapper"],
+      "matchPackageNames": ["gradle", "com.android.application", "org.jetbrains.kotlin.android", "dev.flutter.flutter-plugin-loader"],
+      "enabled": false
+    },
+    {
+      "description": "Only here to replace the vulnerable version inside firebase-tools, so it stays on the major version firebase-tools uses itself",
+      "matchFileNames": ["firebase/package.json"],
+      "matchPackageNames": ["glob"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
     }
   ]
 }

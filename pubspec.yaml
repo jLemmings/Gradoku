@@ -6,7 +6,7 @@ version: 0.5.1+7
 environment:
   sdk: ^3.14.3
   # Exact on purpose: CI installs this version and Renovate updates it here.
-  flutter: 3.50.3
+  flutter: 3.50.4
 
 dependencies:
   cloud_firestore: ^7.3.0

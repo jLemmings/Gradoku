@@ -76,7 +76,7 @@ Every change needs tests. CI fails below 90% line coverage or if a file in `lib/
 - Prefix variables in `build.yml` with `GRADOKU_`. Tools read generic names such as `CHANNEL`.
 - `dev-release-cleanup.yml` deletes a branch's pre-release along with the branch.
 - When on, iOS and web are only compiled, and macOS builds are unsigned.
-- The Flutter version is set once, in `pubspec.yaml`. Renovate updates it.
+- The Flutter version is set once, in `pubspec.yaml`. Renovate updates it. Gradle, the Android Gradle plugin and Kotlin stay on the versions in Flutter's own template (`templateDefault...` in its `gradle_utils.dart`); Renovate skips them, so check them when Flutter changes.
 - Call scripts in workflows as `bash tool/ci/x.sh`. Files committed from Windows aren't executable.
 - Check workflow changes with [actionlint](https://github.com/rhysd/actionlint).
 

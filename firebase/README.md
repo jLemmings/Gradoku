@@ -13,7 +13,7 @@ Development builds use the project `gradokue-dev` and releases use `gradoku-8c1e
 | `firestore.rules` | Who may read and write what. This is what protects the data. |
 | `firestore.indexes.json` | Turns off indexing of the results, which nothing searches. |
 | `public/delete-account.html` | Account deletion without the app, which Google Play requires. |
-| `test/` | Tests for the rules. `npm ci && npm test`, with Node 24 and Java 25. |
+| `test/` | Tests for the rules. `npm ci && npm test`, with Node 26 and Java 25. |
 
 ## Setting up a project
 

@@ -10,7 +10,7 @@ Gradoku is a colour-sorting puzzle game built with Flutter. Each level is a grid
 | Platforms   | Android, iOS, web, Windows, macOS, Linux                                 |
 | Dev builds  | Every push to a feature branch publishes an installable pre-release. **Only Android is built for now.** Windows, macOS (unsigned) and Linux are ready and can be turned on with the repository variable `EXTRA_PLATFORMS`. iOS and web are built in CI only, to check they compile, with nothing to install. See [§5](#dev-builds-on-every-feature-branch). |
 | App ID      | `ch.joshuahemmings.gradoku` (`flutter create --org ch.joshuahemmings`)   |
-| Toolchain   | Flutter 3.50.3 (stable), Dart 3.14.3; pinned in `pubspec.yaml`           |
+| Toolchain   | Flutter 3.50.4 (stable), Dart 3.14.4; pinned in `pubspec.yaml`           |
 | State       | Plain `ChangeNotifier` + `ListenableBuilder` (no extra state library)    |
 | Lints       | `very_good_analysis`                                                     |
 | Persistence | `shared_preferences` behind a `ProgressRepository` interface             |
@@ -192,6 +192,7 @@ Every push to a branch, `master` included, publishes a **GitHub pre-release** th
 - Updates wait until they are 7 days old, so that a compromised release can be noticed first.
 - Patch and minor updates are grouped together. Dev-dependency and GitHub Actions updates merge automatically once CI passes.
 - Major updates get their own pull request and are never merged automatically.
+- Gradle, the Android Gradle plugin and Kotlin are left out. They follow the Flutter version, which only supports up to certain versions of each.
 
 ### Manual steps for the repo owner
 1. Create the GitHub repo and push.
