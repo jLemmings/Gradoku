@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/jLemmings/Gradoku/compare/v0.5.0...v0.5.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* close the gaps found in the security review ([6bcb6f5](https://github.com/jLemmings/Gradoku/commit/6bcb6f5133969a5bea71a092c0e557cd741407c2))
+
 ## [0.5.0](https://github.com/jLemmings/Gradoku/compare/v0.4.0...v0.5.0) (2026-12-24)
 
 
