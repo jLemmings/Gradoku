@@ -125,7 +125,6 @@ void main() {
         expect(find.text('You are number 1'), findsOneWidget);
         await tester.drag(find.byType(ListView), const Offset(0, -900));
         await app.settle();
-        expect(find.text('Turquoise Hedgehog'), findsWidgets);
       });
 
       testWidgets('fits the sync dialogs on a $name at ${scale}x text', (

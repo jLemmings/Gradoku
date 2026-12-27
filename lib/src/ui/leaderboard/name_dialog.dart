@@ -49,11 +49,15 @@ class _NameDialogState extends State<NameDialog> {
             Expanded(
               child: Semantics(
                 liveRegion: true,
-                child: Text(
-                  _name.label,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
+                // Any larger and long words break in the middle.
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.4,
+                  child: Text(
+                    _name.label,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),

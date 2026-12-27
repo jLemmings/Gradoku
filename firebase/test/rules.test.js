@@ -12,6 +12,7 @@ import {
   getCountFromServer,
   getDoc,
   getDocs,
+  limit,
   query,
   serverTimestamp,
   setDoc,
@@ -123,8 +124,12 @@ test('players can join, update and leave the leaderboard', async () => {
 test('everyone signed in sees the leaderboard but only changes their own entry', async () => {
   await join('ann');
   const all = collection(player('bob'), 'leaderboard');
-  await assertSucceeds(getDocs(all));
-  await assertSucceeds(getCountFromServer(query(all, where('stars', '>', 1))));
+  await assertSucceeds(getDocs(query(all, limit(50))));
+  const above = query(all, where('stars', '>', 1));
+  await assertSucceeds(getCountFromServer(query(above, limit(1000))));
+  await assertFails(getCountFromServer(above));
+  await assertFails(getDocs(all));
+  await assertFails(getDocs(query(all, limit(1001))));
   await assertSucceeds(setDoc(own('bob'), progress()));
   const anns = doc(player('bob'), 'leaderboard', 'ann');
   await assertFails(setDoc(anns, entry()));
@@ -132,7 +137,7 @@ test('everyone signed in sees the leaderboard but only changes their own entry',
   await assertFails(deleteDoc(anns));
 
   const signedOut = env.unauthenticatedContext().firestore();
-  await assertFails(getDocs(collection(signedOut, 'leaderboard')));
+  await assertFails(getDocs(query(collection(signedOut, 'leaderboard'), limit(50))));
   await assertFails(getDoc(doc(signedOut, 'leaderboard', 'ann')));
 });
 

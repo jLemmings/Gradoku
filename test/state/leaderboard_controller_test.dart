@@ -106,6 +106,15 @@ void main() {
     expect(leaderboard.rank, 81);
   });
 
+  test('counting stops at the lowest rank', () async {
+    saved = FakeLeaderboard([
+      for (var i = 0; i < 1200; i++) entryOf('$i', 100 + i),
+    ]);
+    start(local: solvedUpTo(1));
+    await leaderboard.join(otter);
+    expect(leaderboard.rank, LeaderboardController.lowestRank + 1);
+  });
+
   test('every sync updates the score of players who joined', () {
     fakeAsync((async) {
       saved = FakeLeaderboard([entryOf('ann', 0, color: 5)]);

@@ -189,6 +189,7 @@ Every push to a branch, `master` included, publishes a **GitHub pre-release** th
 
 ### `renovate.json`
 - `config:recommended`, covering pub packages, GitHub Actions and the Flutter SDK version.
+- Updates wait until they are 7 days old, so that a compromised release can be noticed first.
 - Patch and minor updates are grouped together. Dev-dependency and GitHub Actions updates merge automatically once CI passes.
 - Major updates get their own pull request and are never merged automatically.
 
@@ -198,7 +199,7 @@ Every push to a branch, `master` included, publishes a **GitHub pre-release** th
 3. Add a token secret for release-please, either a personal access token or a GitHub App token. Pull requests opened with the default `GITHUB_TOKEN` don't trigger CI, so release PRs would never be checked.
 4. Add the Android signing secrets:
    - Dev: `ANDROID_DEV_KEYSTORE_BASE64`, `ANDROID_DEV_KEYSTORE_PASSWORD`, `ANDROID_DEV_KEY_ALIAS`, `ANDROID_DEV_KEY_PASSWORD`
-   - Release: the same four names with `RELEASE` in place of `DEV`
+   - Release: the same four names with `RELEASE` in place of `DEV`, in the environment `release`, which only `master` can use
 
    README.md has the `keytool` command that creates both keystores. Keep the release keystore backed up: if it's lost, store builds can no longer be updated.
 5. Later: an Apple Developer account and its secrets, for installable iOS builds (TestFlight) and signed, notarized macOS builds.

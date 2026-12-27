@@ -45,12 +45,14 @@ env:
 jobs:
   android:
     runs-on: ubuntu-latest
+    # The release key is only in this environment, which only master can use.
+    environment: ${{ inputs.channel == 'release' && 'release' || '' }}
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 21
@@ -102,7 +104,7 @@ jobs:
           fi
           echo "Signed with the $([ "$GRADOKU_CHANNEL" = release ] && echo release || echo dev) key: $actual"
       # Without an archive, an artifact can hold only one file.
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: dist/*
           archive: false
@@ -113,7 +115,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
       - uses: ./.github/actions/setup-flutter
@@ -122,7 +124,7 @@ jobs:
       - run: |
           mkdir dist
           tar -czf "dist/$GRADOKU_NAME-linux-x64.tar.gz" --transform "s,^\.,gradoku," -C build/linux/x64/release/bundle .
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: dist/*
           archive: false
@@ -133,7 +135,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
       - uses: ./.github/actions/setup-flutter
@@ -153,7 +155,7 @@ jobs:
           }
           New-Item -ItemType Directory dist | Out-Null
           Compress-Archive "$app\*" "dist\$env:GRADOKU_NAME-windows-x64.zip"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: dist/*
           archive: false
@@ -165,7 +167,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
       - uses: ./.github/actions/setup-flutter
@@ -175,7 +177,7 @@ jobs:
           ditto -c -k --keepParent build/macos/Build/Products/Release/gradoku.app "dist/$GRADOKU_NAME-macos.zip"
       - name: Check that iOS compiles
         run: bash tool/ci/build.sh ios --no-codesign
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: dist/*
           archive: false
@@ -186,7 +188,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
       - uses: ./.github/actions/setup-flutter

@@ -63,3 +63,11 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    constraints {
+        implementation("com.google.guava:guava:33.7.2-android") {
+            because("Firestore brings 33.6.0, which has GHSA-xxph-c9ww-hj94")
+        }
+    }
+}

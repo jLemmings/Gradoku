@@ -20,6 +20,10 @@ class LeaderboardController extends ChangeNotifier {
   /// How many players are listed. Firebase bills each one, every time.
   static const size = 50;
 
+  /// Players below this rank only learn that they are. The security rules
+  /// don't allow counting any further.
+  static const lowestRank = 1000;
+
   final LeaderboardRepository _repository;
   final SyncController _sync;
   final ProgressController _progress;
@@ -41,7 +45,8 @@ class LeaderboardController extends ChangeNotifier {
   /// The player's own entry, or null if they haven't joined.
   LeaderboardEntry? get own => _own;
 
-  /// The player's own rank, or null if they haven't joined.
+  /// The player's own rank, or null if they haven't joined. Anything above
+  /// [lowestRank] means below it.
   int? get rank => _rank;
   bool get isBusy => _isBusy;
 
@@ -113,7 +118,11 @@ class LeaderboardController extends ChangeNotifier {
     int? rank;
     if (stars != null) {
       final above = players.where((p) => p.score.stars > stars).length;
-      rank = 1 + (above < size ? above : await _repository.countAbove(stars));
+      rank =
+          1 +
+          (above < size
+              ? above
+              : await _repository.countAbove(stars, limit: lowestRank));
     }
     if (_accountId != id) return;
     _players = players;

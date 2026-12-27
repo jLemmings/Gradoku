@@ -53,3 +53,18 @@ app.*.map.json
 # Signing keys must never be committed
 *.jks
 *.keystore
+*.p12
+*.pem
+*.der
+*.key
+.env
+.env.*
+
+# Not needed: the settings are in lib/src/data/firebase/firebase_config.dart
+google-services.json
+GoogleService-Info.plist
+
+# Google service account keys. Nothing here uses one.
+*service-account*.json
+*serviceAccount*.json
+*-firebase-adminsdk-*.json

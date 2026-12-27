@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and later. Only the saved progress and settings may leave the
+     device. Listing them keeps everything else out, above all the sign-in data
+     that Firebase stores. backup_rules.xml is for older versions. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="datastore/FlutterSharedPreferences.preferences_pb"/>
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="datastore/FlutterSharedPreferences.preferences_pb"/>
+    </device-transfer>
+</data-extraction-rules>

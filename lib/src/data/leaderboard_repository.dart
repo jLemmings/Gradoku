@@ -22,8 +22,8 @@ abstract interface class LeaderboardRepository {
   /// The best players, most stars first.
   Future<List<LeaderboardEntry>> top(int count);
 
-  /// How many players have more than [stars].
-  Future<int> countAbove(int stars);
+  /// How many players have more than [stars]. Stops counting at [limit].
+  Future<int> countAbove(int stars, {required int limit});
 
   /// Puts the player on the leaderboard, or changes their name.
   Future<void> save(LeaderboardEntry entry);

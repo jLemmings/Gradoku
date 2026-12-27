@@ -90,6 +90,15 @@ void main() {
     expect(find.byTooltip('Leaderboard'), findsOneWidget);
   });
 
+  testWidgets('does not make up a rank far down', (tester) async {
+    leaderboard = FakeLeaderboard([
+      for (var i = 0; i < 1200; i++) entryOf('$i', 100 + i),
+      entryOf('ann', 1),
+    ]);
+    await open(tester);
+    expect(find.text('You are below number 1000'), findsOneWidget);
+  });
+
   testWidgets('explains failures and tries again', (tester) async {
     leaderboard.offline = true;
     final app = await open(tester);

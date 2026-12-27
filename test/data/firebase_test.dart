@@ -182,8 +182,9 @@ void main() {
       final top = await leaderboard.top(2);
       expect(top.map((player) => player.id), ['bob', 'cat']);
       expect(top.first.score, (stars: 9, solved: 3));
-      expect(await leaderboard.countAbove(5), 2);
-      expect(await leaderboard.countAbove(9), 0);
+      expect(await leaderboard.countAbove(5, limit: 9), 2);
+      expect(await leaderboard.countAbove(0, limit: 2), 2);
+      expect(await leaderboard.countAbove(9, limit: 9), 0);
     });
 
     test('updates only the score, and only of those who joined', () async {

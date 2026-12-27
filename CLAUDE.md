@@ -63,10 +63,13 @@ Every change needs tests. CI fails below 90% line coverage or if a file in `lib/
 
 ## CI and releases
 
-- `ci.yml` runs on every push: checks and the integration test, then the builds. Every branch except Renovate's and release-please's also publishes a pre-release tagged `dev-<branch>`. Each push adds its APK there and keeps the earlier ones.
+- `ci.yml` runs on every push: the checks in `check.yml`, then the builds. Releases run the same checks before building. Every branch except Renovate's and release-please's also publishes a pre-release tagged `dev-<branch>`. Each push adds its APK there and keeps the earlier ones.
 - `build.yml` is shared by `ci.yml` and `release-please.yml`. It builds Android, plus any platforms listed in the repository variable `EXTRA_PLATFORMS` (`linux windows apple web`). Only Android is on for now.
 - **The released app is never published on GitHub**, only on Google Play. Releases build just an `.aab`, which stays an artifact of the Release run and which `tool/ci/publish_play.sh` uploads to the track in the variable `PLAY_TRACK` (default `internal`). Google trusts the workflow on `master` directly, so there is no key; renaming that branch or moving the repository to another owner breaks it. GitHub releases hold the changelog; only dev pre-releases have files.
 - The Play listing's texts and images are in `docs/store/listing/`. Pushing a change there to `master` replaces the listing on Google Play (`store-listing.yml`). Keep it, the form answers in `docs/store/README.md` and `PRIVACY.md` true when features, permissions or stored data change.
+- The release key is only in the GitHub environment `release`, which only `master` can use. The dev key is a normal repository secret.
+- Pin actions to a commit with the version in a comment. Keep jobs that sign in to Google Play (`id-token: write`) free of Flutter and package code.
+- `data_extraction_rules.xml` and `backup_rules.xml` list the only file Android may back up. If saved data moves to another file, list that instead.
 - APKs and bundles must be signed with the real dev or release key. `build.yml` checks the certificate fingerprint and fails otherwise.
 - To build and publish an existing release, run `release-please.yml` by hand with its tag. Re-running the whole workflow skips the build, because the release already exists.
 - Upload build outputs with `archive: false` and download them with `skip-decompress: true`, so nobody gets an APK inside a zip.

@@ -156,9 +156,10 @@ class FakeLeaderboard implements LeaderboardRepository {
   }
 
   @override
-  Future<int> countAbove(int stars) async {
+  Future<int> countAbove(int stars, {required int limit}) async {
     _connect();
-    return saved.values.where((entry) => entry.score.stars > stars).length;
+    final above = saved.values.where((entry) => entry.score.stars > stars);
+    return above.take(limit).length;
   }
 
   @override

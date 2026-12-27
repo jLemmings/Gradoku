@@ -177,7 +177,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
 
   Widget _ownCard(LeaderboardEntry own) => _card([
     Text(
-      'You are number ${_leaderboard.rank}',
+      _leaderboard.rank! > LeaderboardController.lowestRank
+          ? 'You are below number ${LeaderboardController.lowestRank}'
+          : 'You are number ${_leaderboard.rank}',
       style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
     ),
     const SizedBox(height: 4),
@@ -224,6 +226,20 @@ class _PlayerRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (:stars, :solved) = player.score;
+    // With large text, the stars beside it would leave no room for the name.
+    final isLarge = MediaQuery.textScalerOf(context).scale(16) > 22;
+    final starCount = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.star_rounded, size: 18, color: AppColors.star),
+        const SizedBox(width: 4),
+        Text(
+          '$stars',
+          semanticsLabel: '$stars stars',
+          style: const TextStyle(fontSize: 16, fontFeatures: numberFeatures),
+        ),
+      ],
+    );
     return MergeSemantics(
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -266,20 +282,11 @@ class _PlayerRow extends StatelessWidget {
                       color: AppColors.muted,
                     ),
                   ),
+                  if (isLarge) starCount,
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            const Icon(Icons.star_rounded, size: 18, color: AppColors.star),
-            const SizedBox(width: 4),
-            Text(
-              '$stars',
-              semanticsLabel: '$stars stars',
-              style: const TextStyle(
-                fontSize: 16,
-                fontFeatures: numberFeatures,
-              ),
-            ),
+            if (!isLarge) ...[const SizedBox(width: 8), starCount],
           ],
         ),
       ),

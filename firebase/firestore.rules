@@ -47,7 +47,9 @@ service cloud.firestore {
           && data.stars <= data.solved * 3;
       }
 
-      allow read: if request.auth != null;
+      allow get: if request.auth != null;
+      // Also applies to counting. Firebase bills every entry that is read.
+      allow list: if request.auth != null && request.query.limit <= 1000;
       // A device that is still signed in to a deleted account can't join.
       allow create: if isOwner(player)
         && isValid(request.resource.data)

@@ -29,13 +29,15 @@ class FirestoreLeaderboardRepository implements LeaderboardRepository {
   });
 
   @override
-  Future<int> countAbove(int stars) => guardFirestore(() async {
-    final found = await _players
-        .where('stars', isGreaterThan: stars)
-        .count()
-        .get();
-    return found.count!;
-  });
+  Future<int> countAbove(int stars, {required int limit}) =>
+      guardFirestore(() async {
+        final found = await _players
+            .where('stars', isGreaterThan: stars)
+            .limit(limit)
+            .count()
+            .get();
+        return found.count!;
+      });
 
   // The writes are transactions because plain ones wait for a connection.
 
